@@ -11,7 +11,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 		properties = "app.jwt.secret=test-secret-for-unit-tests-only-0123456789")
 class CorsTest {
 
-	private static final String FRONTEND = "http://localhost:4200";
+	private static final String FRONTEND = "https://localhost:8443";
 
 	@Value("${local.server.port}")
 	private int port;
