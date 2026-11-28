@@ -12,3 +12,4 @@ FROM nginx:1.30.7-alpine3.24
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/neo4flix/browser /usr/share/nginx/html
 EXPOSE 80
+EXPOSE 443
