@@ -3,7 +3,12 @@
 <form class="filters" [formGroup]="form" (ngSubmit)="apply()">
   <label>
     Genre
-    <input type="text" formControlName="genre" placeholder="e.g. Drama" maxlength="100" />
+    <select formControlName="genre">
+      <option value="">All genres</option>
+      @for (g of genreOptions(); track g) {
+        <option [value]="g">{{ g }}</option>
+      }
+    </select>
   </label>
   <label>
     Release year
@@ -22,6 +27,9 @@
 }
 @if (form.controls.genre.touched && form.controls.genre.invalid) {
   <p class="error" role="alert">The genre must be at most 100 characters.</p>
+}
+@if (genresError()) {
+  <p class="muted" role="status">Could not load the genre list. Your recommendations still load.</p>
 }
 
 @if (loading()) {

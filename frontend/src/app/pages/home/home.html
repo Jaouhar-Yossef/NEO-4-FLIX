@@ -7,7 +7,12 @@
   </label>
   <label>
     Genre
-    <input type="text" formControlName="genre" placeholder="e.g. Drama" />
+    <select formControlName="genre">
+      <option value="">All genres</option>
+      @for (g of genreOptions(); track g) {
+        <option [value]="g">{{ g }}</option>
+      }
+    </select>
   </label>
   <label>
     Release year
@@ -23,6 +28,9 @@
 
 @if (form.controls.year.touched && form.controls.year.invalid) {
   <p class="error" role="alert">Enter a 4-digit year, like 1999.</p>
+}
+@if (genresError()) {
+  <p class="muted" role="status">Could not load the genre list. Search by title and year still works.</p>
 }
 
 @if (loading()) {

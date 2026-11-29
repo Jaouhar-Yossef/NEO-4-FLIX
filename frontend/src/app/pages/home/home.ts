@@ -49,7 +49,6 @@ export class Home {
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  // Genre is free text until there is a genre list endpoint (gap 24).
   protected readonly form = this.fb.group({
     title: [''],
     genre: [''],
@@ -72,11 +71,37 @@ export class Home {
       page: f.page > 1 ? f.page : null,
     };
   });
+  protected readonly genres = signal<string[]>([]);
+  protected readonly genresError = signal(false);
+  /** A ?genre= not in the list (old link, other case) still filters, so it stays as an option. */
+  protected readonly genreOptions = computed(() => {
+    const current = this.filters().genre;
+    const list = this.genres();
+    return current !== '' && !list.includes(current) ? [current, ...list] : list;
+  });
   protected readonly result = signal<MoviePage | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
   constructor() {
+    // Loaded once per visit. On error the search still works: the select keeps the URL's genre only.
+    this.movieApi
+      .genres()
+      .pipe(
+        catchError(() => {
+          this.genresError.set(true);
+          return of([]);
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((genres) => this.genres.set(genres));
+
+    // Picking a genre searches right away (back to page 1). The URL sets the form with
+    // emitEvent: false, so only the user's own pick gets here.
+    this.form.controls.genre.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.search());
+
     // The URL is the source of truth: the form only writes it, this reads it and loads.
     // switchMap: a new search or page cancels the request for the previous one.
     this.route.queryParamMap
@@ -84,7 +109,7 @@ export class Home {
         map(readFilters),
         tap((f) => {
           this.filters.set(f);
-          this.form.setValue({ title: f.title, genre: f.genre, year: f.year });
+          this.form.setValue({ title: f.title, genre: f.genre, year: f.year }, { emitEvent: false });
           // A bad value from a shared URL shows its error right away, and is never sent.
           this.form.markAllAsTouched();
           this.result.set(null);
