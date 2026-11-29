@@ -116,12 +116,16 @@ class RecommendationRepositoryIntegrationTest {
                 // Ratings below 4 must not produce recommendations.
                 createRating(similarUser, lowRatedMovie, 3);
 
-                List<RecommendationResponse> results = recommendationRepository.findPersonalized(
-                                currentUser,
-                                "action",
-                                2024,
-                                0,
-                                10);
+                RecommendationRepository.PersonalizedResult personalizedResult =
+                                recommendationRepository.getPersonalizedRecommendations(
+                                                currentUser,
+                                                "action",
+                                                2024,
+                                                0,
+                                                10);
+
+                List<RecommendationResponse> results =
+                                personalizedResult.recommendations();
 
                 assertEquals(1, results.size());
 
@@ -137,12 +141,7 @@ class RecommendationRepositoryIntegrationTest {
                 assertEquals(1L, recommendation.similarUsersCount());
                 assertTrue(recommendation.relevanceScore() > 0.0);
 
-                long total = recommendationRepository.countPersonalized(
-                                currentUser,
-                                "action",
-                                2024);
-
-                assertEquals(1L, total);
+                assertEquals(1L, personalizedResult.totalElements());
         }
 
         @Test
@@ -167,18 +166,22 @@ class RecommendationRepositoryIntegrationTest {
                 createRating(similarUser, candidateA, 5);
                 createRating(similarUser, candidateB, 5);
 
-                long total = recommendationRepository.countPersonalized(
-                                currentUser,
-                                "",
-                                -1);
+                RecommendationRepository.PersonalizedResult firstResult =
+                                recommendationRepository.getPersonalizedRecommendations(
+                                                currentUser, "", -1, 0, 1);
 
-                List<RecommendationResponse> firstPage = recommendationRepository.findPersonalized(
-                                currentUser, "", -1, 0, 1);
+                RecommendationRepository.PersonalizedResult secondResult =
+                                recommendationRepository.getPersonalizedRecommendations(
+                                                currentUser, "", -1, 1, 1);
 
-                List<RecommendationResponse> secondPage = recommendationRepository.findPersonalized(
-                                currentUser, "", -1, 1, 1);
+                List<RecommendationResponse> firstPage =
+                                firstResult.recommendations();
 
-                assertEquals(2L, total);
+                List<RecommendationResponse> secondPage =
+                                secondResult.recommendations();
+
+                assertEquals(2L, firstResult.totalElements());
+                assertEquals(2L, secondResult.totalElements());
                 assertEquals(1, firstPage.size());
                 assertEquals(1, secondPage.size());
 
