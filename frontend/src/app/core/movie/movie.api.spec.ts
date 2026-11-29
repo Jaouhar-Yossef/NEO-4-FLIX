@@ -67,6 +67,29 @@ describe('MovieApi', () => {
     req.flush(PAGE);
   });
 
+  it('genres gets the genre names', () => {
+    let result: string[] | undefined;
+    api.genres().subscribe((g) => (result = g));
+
+    const req = backend.expectOne('/api/movies/genres');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush(['Action', 'Drama']);
+
+    expect(result).toEqual(['Action', 'Drama']);
+  });
+
+  it('genres passes an error through', () => {
+    let status = 0;
+    api.genres().subscribe({ error: (err) => (status = err.status) });
+
+    backend
+      .expectOne('/api/movies/genres')
+      .flush({ status: 500, title: 'Internal Server Error' }, { status: 500, statusText: 'Server Error' });
+
+    expect(status).toBe(500);
+  });
+
   it('getById gets the movie by its encoded id', () => {
     const details: MovieDetails = { ...PAGE.content[0], myRating: null, inWatchlist: false };
     let result: MovieDetails | undefined;

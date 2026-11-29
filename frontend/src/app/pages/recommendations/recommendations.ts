@@ -1,10 +1,11 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 
+import { MovieApi } from '../../core/movie/movie.api';
 import { problemMessage } from '../../core/problem-detail';
 import { RecommendationApi } from '../../core/recommendation/recommendation.api';
 import { RecommendationPage } from '../../core/recommendation/recommendation.models';
@@ -45,6 +46,7 @@ function readFilters(params: ParamMap): Filters {
 })
 export class Recommendations {
   private readonly api = inject(RecommendationApi);
+  private readonly movieApi = inject(MovieApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
@@ -56,11 +58,39 @@ export class Recommendations {
 
   protected readonly page = signal(1);
   protected readonly filtered = signal(false);
+  /** The URL's genre, for the extra option below. */
+  private readonly urlGenre = signal('');
+  protected readonly genres = signal<string[]>([]);
+  protected readonly genresError = signal(false);
+  /** A ?genre= not in the list (old link, other case) still filters, so it stays as an option. */
+  protected readonly genreOptions = computed(() => {
+    const current = this.urlGenre();
+    const list = this.genres();
+    return current !== '' && !list.includes(current) ? [current, ...list] : list;
+  });
   protected readonly result = signal<RecommendationPage | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
   constructor() {
+    // Loaded once per visit. On error the list still loads: the select keeps the URL's genre only.
+    this.movieApi
+      .genres()
+      .pipe(
+        catchError(() => {
+          this.genresError.set(true);
+          return of([]);
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((genres) => this.genres.set(genres));
+
+    // Picking a genre applies the filters right away (back to page 1). The URL sets the form
+    // with emitEvent: false, so only the user's own pick gets here.
+    this.form.controls.genre.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.apply());
+
     // The URL is the source of truth: the form only writes it, this reads it and loads.
     // switchMap: new filters cancel the request for the previous ones.
     this.route.queryParamMap
@@ -69,7 +99,8 @@ export class Recommendations {
         tap((f) => {
           this.page.set(f.page);
           this.filtered.set(f.genre !== '' || f.year !== '');
-          this.form.setValue({ genre: f.genre, year: f.year });
+          this.urlGenre.set(f.genre);
+          this.form.setValue({ genre: f.genre, year: f.year }, { emitEvent: false });
           // A bad value from a shared URL shows its error right away, and is never sent.
           this.form.markAllAsTouched();
           this.result.set(null);

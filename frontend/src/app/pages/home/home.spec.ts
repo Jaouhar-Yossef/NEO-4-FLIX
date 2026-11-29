@@ -33,6 +33,9 @@ function moviePage(page: number, totalElements = 50): MoviePage {
   };
 }
 
+const GENRES_URL = '/api/movies/genres';
+const GENRES = ['Action', 'Drama', 'Science Fiction'];
+
 describe('Home', () => {
   let backend: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -51,9 +54,11 @@ describe('Home', () => {
 
   afterEach(() => backend.verify());
 
-  /** Opens the url and answers the movie request; returns the page index the app sent. */
+  /** Opens the url, answers the genre list and the movie request; returns the page index sent. */
   async function open(url: string, body: MoviePage): Promise<string | null> {
     await harness.navigateByUrl(url);
+    // Only the first open creates the page and asks for genres; a query change reuses it.
+    backend.match(GENRES_URL).forEach((r) => r.flush(GENRES));
     const req = backend.expectOne((r) => r.url === '/api/movies');
     req.flush(body);
     await harness.fixture.whenStable();
@@ -135,6 +140,7 @@ describe('Home', () => {
 
   it('shows the ProblemDetail message on error', async () => {
     await harness.navigateByUrl('/');
+    backend.expectOne(GENRES_URL).flush(GENRES);
     backend
       .expectOne((r) => r.url === '/api/movies')
       .flush(
@@ -153,10 +159,18 @@ describe('Home', () => {
     const url = () => TestBed.inject(Router).url;
     const input = (name: string) =>
       el().querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`)!;
+    const genreSelect = () => el().querySelector<HTMLSelectElement>('select[formcontrolname="genre"]')!;
 
     function type(name: string, value: string): void {
       input(name).value = value;
       input(name).dispatchEvent(new Event('input'));
+    }
+
+    /** Picking a genre searches right away, like a submit. */
+    async function pickGenre(value: string): Promise<void> {
+      genreSelect().value = value;
+      genreSelect().dispatchEvent(new Event('change'));
+      await harness.fixture.whenStable();
     }
 
     async function submit(): Promise<void> {
@@ -168,14 +182,13 @@ describe('Home', () => {
       await open('/?page=3', moviePage(2));
 
       type('title', ' matrix ');
-      type('genre', 'drama');
       type('year', '1999');
-      await submit();
+      await pickGenre('Drama');
 
-      expect(url()).toBe('/?title=matrix&genre=drama&year=1999');
+      expect(url()).toBe('/?title=matrix&genre=Drama&year=1999');
       const req = backend.expectOne((r) => r.url === '/api/movies');
       expect(req.request.params.get('title')).toBe('matrix');
-      expect(req.request.params.get('genre')).toBe('drama');
+      expect(req.request.params.get('genre')).toBe('Drama');
       expect(req.request.params.get('year')).toBe('1999');
       expect(req.request.params.get('page')).toBe('0');
       req.flush(moviePage(0));
@@ -185,7 +198,7 @@ describe('Home', () => {
       expect(await open('/?title=blade&genre=Drama&year=1982&page=2', moviePage(1))).toBe('1');
 
       expect(input('title').value).toBe('blade');
-      expect(input('genre').value).toBe('Drama');
+      expect(genreSelect().value).toBe('Drama');
       expect(input('year').value).toBe('1982');
     });
 
@@ -202,6 +215,68 @@ describe('Home', () => {
       );
     });
 
+    const options = () => [...genreSelect().options].map((o) => o.text.trim());
+
+    it('lists "All genres" first, then the genre list', async () => {
+      await open('/', moviePage(0));
+
+      expect(options()).toEqual(['All genres', ...GENRES]);
+      expect(genreSelect().value).toBe('');
+      expect(el().querySelector('label select')).toBe(genreSelect());
+    });
+
+    it('keeps a ?genre= that is not in the list as a selected option, and still filters', async () => {
+      expect(await open('/?genre=drama', moviePage(0))).toBe('0');
+
+      expect(options()).toEqual(['All genres', 'drama', ...GENRES]);
+      expect(genreSelect().value).toBe('drama');
+    });
+
+    it('sends an unknown ?genre= to the API', async () => {
+      await harness.navigateByUrl('/?genre=Westerns');
+      backend.expectOne(GENRES_URL).flush(GENRES);
+      const req = backend.expectOne((r) => r.url === '/api/movies');
+      expect(req.request.params.get('genre')).toBe('Westerns');
+      req.flush(moviePage(0));
+    });
+
+    it('"All genres" removes the genre from the URL and goes back to page 1', async () => {
+      await open('/?title=blade&genre=Drama&page=3', moviePage(2));
+
+      await pickGenre('');
+
+      expect(url()).toBe('/?title=blade');
+      const req = backend.expectOne((r) => r.url === '/api/movies');
+      expect(req.request.params.has('genre')).toBe(false);
+      expect(req.request.params.get('page')).toBe('0');
+      req.flush(moviePage(0));
+    });
+
+    it('loads the genre list once per visit, not on each search', async () => {
+      await open('/', moviePage(0));
+
+      await pickGenre('Action');
+      backend.expectOne((r) => r.url === '/api/movies').flush(moviePage(0));
+
+      backend.expectNone(GENRES_URL);
+    });
+
+    it('still loads the movies when the genre list fails, keeping the URL genre', async () => {
+      await harness.navigateByUrl('/?genre=Drama');
+      backend
+        .expectOne(GENRES_URL)
+        .flush({ status: 500, title: 'Internal Server Error' }, { status: 500, statusText: 'Server Error' });
+      const req = backend.expectOne((r) => r.url === '/api/movies');
+      expect(req.request.params.get('genre')).toBe('Drama');
+      req.flush(moviePage(0));
+      await harness.fixture.whenStable();
+
+      expect(el().querySelectorAll('a.card').length).toBe(2);
+      expect(el().querySelector('[role="status"]')?.textContent).toContain('Could not load the genre list');
+      expect(options()).toEqual(['All genres', 'Drama']);
+      expect(genreSelect().value).toBe('Drama');
+    });
+
     it('blocks a typed year that is not 4 digits', async () => {
       await open('/', moviePage(0));
 
@@ -215,6 +290,7 @@ describe('Home', () => {
 
     it('never sends an invalid year from the URL', async () => {
       await harness.navigateByUrl('/?year=abc');
+      backend.expectOne(GENRES_URL).flush(GENRES);
       await harness.fixture.whenStable();
 
       backend.expectNone((r) => r.url === '/api/movies');
@@ -238,6 +314,7 @@ describe('Home', () => {
 
     it('shows a backend 400 for a year out of range', async () => {
       await harness.navigateByUrl('/?year=1500');
+      backend.expectOne(GENRES_URL).flush(GENRES);
       backend
         .expectOne((r) => r.url === '/api/movies')
         .flush(

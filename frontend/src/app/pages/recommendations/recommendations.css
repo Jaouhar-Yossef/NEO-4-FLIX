@@ -6,7 +6,7 @@
   margin-bottom: 1rem;
 }
 .filters label { display: flex; flex-direction: column; gap: 0.25rem; }
-.filters input {
+.filters input, .filters select {
   padding: 0.4rem 0.6rem;
   background: var(--color-surface);
   color: var(--color-text);
