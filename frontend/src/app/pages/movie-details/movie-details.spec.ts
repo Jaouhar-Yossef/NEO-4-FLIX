@@ -94,6 +94,13 @@ describe('MovieDetails', () => {
     expect(el().querySelector('a.back')?.getAttribute('href')).toBe('/');
   });
 
+  it('links back to the same search results', async () => {
+    await open('/movies/movie-001?title=blade&genre=Drama&year=1982&page=2', MOVIE);
+    expect(el().querySelector('a.back')?.getAttribute('href')).toBe(
+      '/?title=blade&genre=Drama&year=1982&page=2',
+    );
+  });
+
   it('shows "Movie not found" with a link home for an unknown id', async () => {
     await harness.navigateByUrl('/movies/missing');
     backend
