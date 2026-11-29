@@ -19,13 +19,35 @@ public class UserController {
 
 	private final UserService userService;
 
+	@GetMapping("/friends")
+	public List<FriendResponse> friends(@AuthenticationPrincipal String userId) {
+		return userService.getFriends(userId);
+	}
+
+	@PostMapping("/friends")
+	public ResponseEntity<Void> addFriend(
+			@AuthenticationPrincipal String userId,
+			@Valid @RequestBody AddFriendRequest body) {
+		userService.addFriend(userId, body.email());
+		return ResponseEntity.noContent().build();
+	}
+
+	@DeleteMapping("/friends/{friendId}")
+	public ResponseEntity<Void> removeFriend(
+			@AuthenticationPrincipal String userId,
+			@PathVariable String friendId) {
+		userService.removeFriend(userId, friendId);
+		return ResponseEntity.noContent().build();
+	}
+
 	@GetMapping
 	public ProfileResponse me(@AuthenticationPrincipal String userId) {
 		return userService.getProfile(userId);
 	}
 
 	@PutMapping
-	public ProfileResponse update(@AuthenticationPrincipal String userId, @Valid @RequestBody UpdateProfileRequest body) {
+	public ProfileResponse update(@AuthenticationPrincipal String userId,
+			@Valid @RequestBody UpdateProfileRequest body) {
 		return userService.updateProfile(userId, body);
 	}
 
