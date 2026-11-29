@@ -26,8 +26,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-		properties = "app.jwt.secret=" + JwtAuthFilterTest.SECRET)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "app.jwt.secret="
+		+ JwtAuthFilterTest.SECRET)
 class JwtAuthFilterTest {
 
 	static final String SECRET = "test-secret-for-unit-tests-only-0123456789";
@@ -63,7 +63,8 @@ class JwtAuthFilterTest {
 		}
 	}
 
-	// Same routes and StripPrefix=1 as application-dev.yml, but pointing at the fake downstream.
+	// Same routes and StripPrefix=1 as application-dev.yml, but pointing at the
+	// fake downstream.
 	@DynamicPropertySource
 	static void routes(DynamicPropertyRegistry registry) {
 		String uri = "http://localhost:" + DOWNSTREAM.getAddress().getPort();
@@ -140,7 +141,8 @@ class JwtAuthFilterTest {
 
 	@Test
 	void badSignatureIsRefused() {
-		SecretKey otherKey = Keys.hmacShaKeyFor("another-secret-that-is-long-enough-012345".getBytes(StandardCharsets.UTF_8));
+		SecretKey otherKey = Keys
+				.hmacShaKeyFor("another-secret-that-is-long-enough-012345".getBytes(StandardCharsets.UTF_8));
 		expectUnauthorized("Bearer " + token(otherKey, "access", "USER", Instant.now().plusSeconds(600)));
 	}
 
@@ -176,7 +178,8 @@ class JwtAuthFilterTest {
 				.isEqualTo("GET /users/me id=[user-1] email=[user1@example.com] role=[USER]");
 	}
 
-	// Proves the filter runs before StripPrefix=1: it must still see /api/movies to apply the ADMIN rule.
+	// Proves the filter runs before StripPrefix=1: it must still see /api/movies to
+	// apply the ADMIN rule.
 	@Test
 	void userCannotPostMovie() {
 		client.post().uri("/api/movies")
@@ -234,5 +237,81 @@ class JwtAuthFilterTest {
 				.expectStatus().isOk()
 				.expectBody(String.class)
 				.isEqualTo("GET /movies/genres id=[user-1] email=[user1@example.com] role=[USER]");
+	}
+
+	@Test
+	void userCanAddMovieToWatchlist() {
+		client.post().uri("/api/movies/me/watchlist/42")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("USER"))
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.isEqualTo("POST /movies/me/watchlist/42 id=[user-1] email=[user1@example.com] role=[USER]");
+	}
+
+	@Test
+	void userCanRemoveMovieFromWatchlist() {
+		client.delete().uri("/api/movies/me/watchlist/42")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("USER"))
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.isEqualTo("DELETE /movies/me/watchlist/42 id=[user-1] email=[user1@example.com] role=[USER]");
+	}
+
+	@Test
+	void userCannotPatchWatchlist() {
+		client.patch().uri("/api/movies/me/watchlist/42")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("USER"))
+				.exchange()
+				.expectStatus().isForbidden();
+	}
+
+	@Test
+	void adminCanWriteWatchlist() {
+		client.post().uri("/api/movies/me/watchlist/42")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("ADMIN"))
+				.exchange()
+				.expectStatus().isOk();
+	}
+
+	@Test
+	void userCanSendShare() {
+		client.post().uri("/api/users/me/shares")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("USER"))
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.isEqualTo("POST /users/me/shares id=[user-1] email=[user1@example.com] role=[USER]");
+	}
+
+	@Test
+	void userCanGetReceivedShares() {
+		client.get().uri("/api/users/me/shares/received")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("USER"))
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.isEqualTo("GET /users/me/shares/received id=[user-1] email=[user1@example.com] role=[USER]");
+	}
+
+	@Test
+	void userCanGetSentShares() {
+		client.get().uri("/api/users/me/shares/sent")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("USER"))
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.isEqualTo("GET /users/me/shares/sent id=[user-1] email=[user1@example.com] role=[USER]");
+	}
+
+	@Test
+	void userCanMarkShareAsRead() {
+		client.patch().uri("/api/users/me/shares/share-123/read")
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken("USER"))
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.isEqualTo("PATCH /users/me/shares/share-123/read id=[user-1] email=[user1@example.com] role=[USER]");
 	}
 }

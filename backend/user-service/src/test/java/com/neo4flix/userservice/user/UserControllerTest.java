@@ -26,6 +26,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.neo4flix.userservice.security.SecurityConfig;
 import com.neo4flix.userservice.user.UserDtos.*;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+
 /**
  * Web layer only: routing, security rules, validation, error format.
  * UserService is mocked.
@@ -134,5 +137,89 @@ class UserControllerTest {
 		mvc.perform(delete("/users/me").with(gatewayUser()))
 				.andExpect(status().isNoContent());
 		verify(userService).deleteAccount("user-1");
+	}
+
+	@Test
+	void friendsNeedAuthentication() throws Exception {
+		mvc.perform(get("/users/me/friends"))
+				.andExpect(status().isUnauthorized());
+
+		verify(userService, never()).getFriends(any());
+	}
+
+	@Test
+	void friendsReturnListOfFriends() throws Exception {
+		when(userService.getFriends("user-1")).thenReturn(List.of(
+				new FriendResponse("user-2", "bob@example.com", "Bob"),
+				new FriendResponse("user-3", "carol@example.com", "Carol")));
+
+		mvc.perform(get("/users/me/friends").with(gatewayUser()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(2))
+				.andExpect(jsonPath("$[0].id").value("user-2"))
+				.andExpect(jsonPath("$[0].email").value("bob@example.com"))
+				.andExpect(jsonPath("$[0].displayName").value("Bob"))
+				.andExpect(jsonPath("$[1].id").value("user-3"));
+
+		verify(userService).getFriends("user-1");
+	}
+
+	@Test
+	void addFriendNeedsAuthentication() throws Exception {
+		mvc.perform(post("/users/me/friends")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"bob@example.com\"}"))
+				.andExpect(status().isUnauthorized());
+
+		verify(userService, never()).addFriend(any(), any());
+	}
+
+	@Test
+	void addFriendUsesAuthenticatedUserAndReturns204() throws Exception {
+		mvc.perform(post("/users/me/friends")
+				.with(gatewayUser())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"bob@example.com\"}"))
+				.andExpect(status().isNoContent());
+
+		verify(userService).addFriend("user-1", "bob@example.com");
+	}
+
+	@Test
+	void addFriendRejectsInvalidEmail() throws Exception {
+		mvc.perform(post("/users/me/friends")
+				.with(gatewayUser())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"not-an-email\"}"))
+				.andExpect(status().isBadRequest());
+
+		verify(userService, never()).addFriend(any(), any());
+	}
+
+	@Test
+	void addFriendRejectsBlankEmail() throws Exception {
+		mvc.perform(post("/users/me/friends")
+				.with(gatewayUser())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"email\":\"   \"}"))
+				.andExpect(status().isBadRequest());
+
+		verify(userService, never()).addFriend(any(), any());
+	}
+
+	@Test
+	void removeFriendNeedsAuthentication() throws Exception {
+		mvc.perform(delete("/users/me/friends/user-2"))
+				.andExpect(status().isUnauthorized());
+
+		verify(userService, never()).removeFriend(any(), any());
+	}
+
+	@Test
+	void removeFriendUsesAuthenticatedUserAndReturns204() throws Exception {
+		mvc.perform(delete("/users/me/friends/user-2").with(gatewayUser()))
+				.andExpect(status().isNoContent());
+
+		verify(userService).removeFriend("user-1", "user-2");
 	}
 }

@@ -78,7 +78,7 @@ The gateway allows the configured frontend origin. The default is:
 http://localhost:4200
 ```
 
-Allowed methods: `GET`, `POST`, `PUT`, `DELETE`.
+Allowed methods: GET, POST, PUT, PATCH, DELETE.
 
 ## 3. Authentication API
 
@@ -443,7 +443,177 @@ Response structure:
 Recommendations are personalized when the user has rating history.
 Otherwise, the service can return popular recommendations.
 
-## 8. Error responses
+## 8. Friends API
+
+Base path: `/api/users/me/friends`
+
+All endpoints require an access JWT. The authenticated user's identity is obtained from the JWT by the API Gateway.
+
+### GET `/api/users/me/friends`
+
+Returns the authenticated user's friends.
+
+Response: `200 OK`.
+
+```json
+[
+  {
+    "id": "friend-user-id",
+    "email": "friend@example.com",
+    "displayName": "Friend Name"
+  }
+]
+```
+
+Friendships use an undirected `FRIEND` relationship. Each friendship is listed for both users.
+
+### POST `/api/users/me/friends`
+
+Adds a friend using their email address. Email matching is normalized, and an existing friendship is not duplicated.
+
+Request:
+
+```json
+{
+  "email": "friend@example.com"
+}
+```
+
+Response: `204 No Content`.
+
+Errors:
+- `400 Bad Request`: Invalid or missing email, or attempting to add yourself.
+- `404 Not Found`: No user exists with the supplied email.
+
+### DELETE `/api/users/me/friends/{friendId}`
+
+Removes the friendship with the specified user.
+
+Response: `204 No Content`.
+
+Errors:
+- `400 Bad Request`: Invalid friend ID or attempting to remove yourself.
+- `404 Not Found`: User does not exist.
+
+## 9. Watchlist API
+
+Base path: `/api/movies/me/watchlist`
+
+All endpoints require an access JWT.
+
+### GET `/api/movies/me/watchlist`
+
+Returns the authenticated user's watchlist.
+
+Response: `200 OK`.
+
+The response is an array of movie summaries:
+
+```json
+[
+  {
+    "id": "movie-050",
+    "title": "A Quiet Place",
+    "releaseYear": 2018,
+    "genres": ["Horror", "Thriller"],
+    "averageRating": 4.2,
+    "ratingCount": 10
+  }
+]
+```
+
+### POST `/api/movies/me/watchlist/{movieId}`
+
+Adds a movie to the authenticated user's watchlist.
+
+Adding a movie that is already in the watchlist is idempotent and does not create a duplicate relationship.
+
+Response: `204 No Content`.
+
+Errors:
+- `400 Bad Request`: Invalid movie or user ID.
+- `404 Not Found`: Movie or user does not exist.
+
+### DELETE `/api/movies/me/watchlist/{movieId}`
+
+Removes a movie from the authenticated user's watchlist.
+
+Response: `204 No Content`.
+
+Removing a movie that is not in the watchlist does not create an error.
+
+## 10. Sharing API
+
+Base path: `/api/users/me/shares`
+
+All endpoints require an access JWT.
+
+### POST `/api/users/me/shares`
+
+Shares a movie with another user. The recipient must be a friend of the authenticated user.
+
+Request:
+
+```json
+{
+  "recipientId": "recipient-user-id",
+  "movieId": "movie-050",
+  "message": "You should watch this movie!"
+}
+```
+
+The `message` field is optional and must contain at most 280 characters.
+
+Response: `201 Created`.
+
+```json
+{
+  "id": "share-id",
+  "message": "You should watch this movie!",
+  "createdAt": "2026-11-28T18:30:00Z",
+  "readAt": null,
+  "senderId": "sender-user-id",
+  "senderEmail": "sender@example.com",
+  "senderDisplayName": "Sender",
+  "recipientId": "recipient-user-id",
+  "recipientEmail": "recipient@example.com",
+  "recipientDisplayName": "Recipient",
+  "movieId": "movie-050",
+  "movieTitle": "A Quiet Place",
+  "movieReleaseYear": 2018
+}
+```
+
+Errors:
+- `400 Bad Request`: Missing or invalid IDs, sharing with yourself, or a message longer than 280 characters.
+- `403 Forbidden`: Recipient is not a friend of the sender.
+- `404 Not Found`: Sender, recipient, or movie does not exist.
+- `409 Conflict`: Share could not be created because of a resource conflict.
+
+### GET `/api/users/me/shares/received`
+
+Returns shares received by the authenticated user.
+
+Response: `200 OK`, containing an array of share objects using the response structure shown above.
+
+### GET `/api/users/me/shares/sent`
+
+Returns shares sent by the authenticated user.
+
+Response: `200 OK`, containing an array of share objects using the response structure shown above.
+
+### PATCH `/api/users/me/shares/{shareId}/read`
+
+Marks a received share as read. Only the recipient can mark the share as read.
+
+Response: `204 No Content`.
+
+Errors:
+- `404 Not Found`: Share does not exist or does not belong to the authenticated recipient.
+
+
+
+## 11. Error responses
 
 The API uses HTTP status codes to indicate request outcomes.
 
@@ -469,7 +639,7 @@ Example:
 }
 ```
 
-## 9. Data conventions
+## 12. Data conventions
 
 - Request and response bodies use JSON.
 - JSON properties use `camelCase`.

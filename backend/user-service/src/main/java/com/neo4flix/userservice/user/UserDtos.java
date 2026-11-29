@@ -3,6 +3,7 @@ package com.neo4flix.userservice.user;
 import java.time.ZonedDateTime;
 import java.util.List;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -25,8 +26,16 @@ public final class UserDtos {
 	}
 
 	public record UpdateProfileRequest(
-			@NotBlank(message = "displayName is required")
-			@Size(max = 50, message = "displayName must be at most 50 characters")
+			@NotBlank(message = "displayName is required") @Size(max = 50, message = "displayName must be at most 50 characters") String displayName) {
+	}
+
+	public record FriendResponse(
+			String id,
+			String email,
 			String displayName) {
+	}
+
+	public record AddFriendRequest(
+			@NotBlank(message = "email is required") @Email(message = "invalid email format") String email) {
 	}
 }

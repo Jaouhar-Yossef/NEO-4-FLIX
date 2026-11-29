@@ -129,4 +129,50 @@ public interface MovieRepository extends Neo4jRepository<Movie, String> {
     List<MovieDetailsRecord> findMovieDetails(
             @Param("id") String id,
             @Param("userId") String userId);
+
+    @Query("""
+            MATCH (u:User {id: $userId})-[:WATCHLIST]->(m:Movie)
+
+            OPTIONAL MATCH (m)-[:HAS_GENRE]->(g:Genre)
+
+            CALL (m) {
+                OPTIONAL MATCH (:User)-[r:RATED]->(m)
+                RETURN avg(r.rating) AS averageRating,
+                       count(r) AS ratingCount
+            }
+
+            RETURN m.id AS id,
+                   m.title AS title,
+                   m.releaseYear AS releaseYear,
+                   g.name AS genre,
+                   averageRating AS averageRating,
+                   ratingCount AS ratingCount
+
+            ORDER BY m.title ASC, genre ASC
+            """)
+    List<MovieSearchRecord> findWatchlistMovies(
+            @Param("userId") String userId);
+
+    @Query("""
+            MATCH (u:User {id: $userId})
+            MATCH (m:Movie {id: $movieId})
+            MERGE (u)-[:WATCHLIST]->(m)
+            """)
+    void addToWatchlist(
+            @Param("userId") String userId,
+            @Param("movieId") String movieId);
+
+    @Query("""
+            MATCH (u:User {id: $userId})-[w:WATCHLIST]->(m:Movie {id: $movieId})
+            DELETE w
+            """)
+    void removeFromWatchlist(
+            @Param("userId") String userId,
+            @Param("movieId") String movieId);
+
+    @Query("""
+            MATCH (u:User {id: $userId})
+            RETURN count(u) > 0
+            """)
+    boolean existsUserById(@Param("userId") String userId);
 }

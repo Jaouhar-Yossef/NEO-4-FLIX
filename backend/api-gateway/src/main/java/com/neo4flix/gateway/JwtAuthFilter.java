@@ -32,27 +32,34 @@ import reactor.core.publisher.Mono;
 public class JwtAuthFilter implements GlobalFilter, Ordered {
 
 	private static final List<String> PUBLIC_POST_PATHS = List.of(
-			"/api/auth/register", "/api/auth/login", "/api/auth/2fa/verify");
+			"/api/auth/register",
+			"/api/auth/login",
+			"/api/auth/2fa/verify");
 
 	private static final PathPattern MOVIES = PathPatternParser.defaultInstance.parse("/api/movies/**");
+
+	private static final PathPattern WATCHLIST_ITEM = PathPatternParser.defaultInstance.parse(
+			"/api/movies/me/watchlist/{movieId}");
 
 	private final SecretKey key;
 
 	public JwtAuthFilter(@Value("${app.jwt.secret}") String secret) {
-		this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+		this.key = Keys.hmacShaKeyFor(
+				secret.getBytes(StandardCharsets.UTF_8));
 	}
 
-	// Runs before every route filter (StripPrefix=1 included), so paths here still
-	// start with /api.
+	// Runs before route filters such as StripPrefix=1.
+	// Paths here still start with /api.
 	@Override
 	public int getOrder() {
 		return Ordered.HIGHEST_PRECEDENCE;
 	}
 
 	@Override
-	public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-		// Services trust X-User-* blindly, so a client must never be able to send them,
-		// even on public routes.
+	public Mono<Void> filter(
+			ServerWebExchange exchange,
+			GatewayFilterChain chain) {
+		// Never trust client-supplied X-User-* headers.
 		ServerHttpRequest.Builder builder = exchange.getRequest().mutate().headers(headers -> {
 			for (String name : new ArrayList<>(headers.headerNames())) {
 				if (name.toLowerCase().startsWith("x-user-")) {
@@ -63,56 +70,102 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
 
 		ServerHttpRequest request = exchange.getRequest();
 		String path = request.getPath().value();
+
 		HttpMethod method = request.getMethod();
 
-		if (method == HttpMethod.POST && PUBLIC_POST_PATHS.contains(path)) {
-			return chain.filter(exchange.mutate().request(builder.build()).build());
+		// CORS preflight requests must not require authentication.
+		if (method == HttpMethod.OPTIONS) {
+			return chain.filter(
+					exchange.mutate().request(builder.build()).build());
 		}
 
-		Claims claims = parseAccessToken(request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+		// Public authentication endpoints.
+		if (method == HttpMethod.POST && PUBLIC_POST_PATHS.contains(path)) {
+			return chain.filter(
+					exchange.mutate().request(builder.build()).build());
+		}
+
+		// All other endpoints require a valid access token.
+		Claims claims = parseAccessToken(
+				request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+
 		if (claims == null) {
-			return problem(exchange.getResponse(), HttpStatus.UNAUTHORIZED, "missing or invalid token");
+			return problem(
+					exchange.getResponse(),
+					HttpStatus.UNAUTHORIZED,
+					"missing or invalid token");
 		}
 
 		String role = claims.get("role", String.class);
-		// Same matcher as the route predicate: a string check would miss /api/movies;x=1,
-		// which the route still forwards and movie-service reads as /movies.
-		// Allow-list of read methods: a deny-list of write methods let PATCH through.
-		// CORS preflight (OPTIONS) never gets here: the CORS filter answers it first.
-		boolean writesMovies = MOVIES.matches(request.getPath().pathWithinApplication())
-				&& method != HttpMethod.GET && method != HttpMethod.HEAD;
-		if (writesMovies && !"ADMIN".equals(role)) {
-			return problem(exchange.getResponse(), HttpStatus.FORBIDDEN, "admin role required");
+
+		var pathWithinApplication = request.getPath().pathWithinApplication();
+
+		// Any non-read operation under /api/movies/** is considered a write.
+		boolean writesMovies = MOVIES.matches(pathWithinApplication)
+				&& method != HttpMethod.GET
+				&& method != HttpMethod.HEAD;
+
+		// USER may add or remove a movie from their own watchlist.
+		// Only the exact one-segment movieId path is allowed.
+		boolean writesWatchlist = WATCHLIST_ITEM.matches(pathWithinApplication)
+				&& (method == HttpMethod.POST
+						|| method == HttpMethod.DELETE);
+
+		// Other movie write operations remain ADMIN-only.
+		if (writesMovies && !writesWatchlist && !"ADMIN".equals(role)) {
+			return problem(
+					exchange.getResponse(),
+					HttpStatus.FORBIDDEN,
+					"admin role required");
 		}
 
+		// Forward trusted identity headers from the verified JWT.
 		builder.header("X-User-Id", claims.getSubject())
 				.header("X-User-Email", claims.get("email", String.class))
 				.header("X-User-Role", role);
-		return chain.filter(exchange.mutate().request(builder.build()).build());
+
+		return chain.filter(
+				exchange.mutate().request(builder.build()).build());
 	}
 
 	private Claims parseAccessToken(String authorization) {
 		if (authorization == null || !authorization.startsWith("Bearer ")) {
 			return null;
 		}
+
 		try {
-			Claims claims = Jwts.parser().verifyWith(key).build()
+			Claims claims = Jwts.parser()
+					.verifyWith(key)
+					.build()
 					.parseSignedClaims(authorization.substring(7))
 					.getPayload();
-			// The 2FA tempToken is signed with the same key; only "access" tokens may call
-			// the API.
-			return "access".equals(claims.get("type", String.class)) ? claims : null;
+
+			// Reject 2FA temporary tokens.
+			return "access".equals(claims.get("type", String.class))
+					? claims
+					: null;
+
 		} catch (JwtException | IllegalArgumentException e) {
 			return null;
 		}
 	}
 
-	static Mono<Void> problem(ServerHttpResponse response, HttpStatus status, String detail) {
+	static Mono<Void> problem(
+			ServerHttpResponse response,
+			HttpStatus status,
+			String detail) {
 		response.setStatusCode(status);
-		response.getHeaders().set(HttpHeaders.CONTENT_TYPE, "application/problem+json");
-		String body = "{\"status\":" + status.value() + ",\"title\":\"" + status.getReasonPhrase()
+		response.getHeaders().set(
+				HttpHeaders.CONTENT_TYPE,
+				"application/problem+json");
+
+		String body = "{\"status\":" + status.value()
+				+ ",\"title\":\"" + status.getReasonPhrase()
 				+ "\",\"detail\":\"" + detail + "\"}";
-		DataBuffer buffer = response.bufferFactory().wrap(body.getBytes(StandardCharsets.UTF_8));
+
+		DataBuffer buffer = response.bufferFactory().wrap(
+				body.getBytes(StandardCharsets.UTF_8));
+
 		return response.writeWith(Mono.just(buffer));
 	}
 }

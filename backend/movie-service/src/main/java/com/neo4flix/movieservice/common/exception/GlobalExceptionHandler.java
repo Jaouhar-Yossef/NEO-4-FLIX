@@ -1,4 +1,3 @@
-
 package com.neo4flix.movieservice.common.exception;
 
 import org.springframework.http.HttpStatus;
@@ -17,6 +16,17 @@ public class GlobalExceptionHandler {
         );
 
         problem.setTitle("Movie Not Found");
+        return problem;
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ProblemDetail handleUserNotFound(UserNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage()
+        );
+
+        problem.setTitle("User Not Found");
         return problem;
     }
 
