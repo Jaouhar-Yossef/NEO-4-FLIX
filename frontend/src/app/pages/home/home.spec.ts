@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { MoviePage } from '../../core/movie/movie.models';
@@ -147,5 +147,108 @@ describe('Home', () => {
       'Size must be between 1 and 100',
     );
     expect(el().querySelector('.grid')).toBeNull();
+  });
+
+  describe('search', () => {
+    const url = () => TestBed.inject(Router).url;
+    const input = (name: string) =>
+      el().querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`)!;
+
+    function type(name: string, value: string): void {
+      input(name).value = value;
+      input(name).dispatchEvent(new Event('input'));
+    }
+
+    async function submit(): Promise<void> {
+      el().querySelector('form')!.dispatchEvent(new Event('submit'));
+      await harness.fixture.whenStable();
+    }
+
+    it('writes the filters to the URL and goes back to page 1', async () => {
+      await open('/?page=3', moviePage(2));
+
+      type('title', ' matrix ');
+      type('genre', 'drama');
+      type('year', '1999');
+      await submit();
+
+      expect(url()).toBe('/?title=matrix&genre=drama&year=1999');
+      const req = backend.expectOne((r) => r.url === '/api/movies');
+      expect(req.request.params.get('title')).toBe('matrix');
+      expect(req.request.params.get('genre')).toBe('drama');
+      expect(req.request.params.get('year')).toBe('1999');
+      expect(req.request.params.get('page')).toBe('0');
+      req.flush(moviePage(0));
+    });
+
+    it('fills the form from the URL on load (reload or shared link)', async () => {
+      expect(await open('/?title=blade&genre=Drama&year=1982&page=2', moviePage(1))).toBe('1');
+
+      expect(input('title').value).toBe('blade');
+      expect(input('genre').value).toBe('Drama');
+      expect(input('year').value).toBe('1982');
+    });
+
+    it('keeps the filters in the pager and the details links', async () => {
+      await open('/?genre=Drama&page=2', moviePage(1));
+
+      const pager = [...el().querySelectorAll<HTMLAnchorElement>('.pager a')];
+      expect(pager.map((a) => a.getAttribute('href'))).toEqual([
+        '/?genre=Drama&page=1',
+        '/?genre=Drama&page=3',
+      ]);
+      expect(el().querySelector('a.card')?.getAttribute('href')).toBe(
+        '/movies/movie-001?genre=Drama&page=2',
+      );
+    });
+
+    it('blocks a typed year that is not 4 digits', async () => {
+      await open('/', moviePage(0));
+
+      type('year', '99');
+      await submit();
+
+      expect(url()).toBe('/');
+      backend.expectNone((r) => r.url === '/api/movies');
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain('Enter a 4-digit year');
+    });
+
+    it('never sends an invalid year from the URL', async () => {
+      await harness.navigateByUrl('/?year=abc');
+      await harness.fixture.whenStable();
+
+      backend.expectNone((r) => r.url === '/api/movies');
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain('Enter a 4-digit year');
+    });
+
+    it('shows "No movies match" and clears all filters', async () => {
+      await open('/?title=zzz&page=2', { content: [], page: 1, size: 20, totalElements: 0 });
+      expect(el().textContent).toContain('No movies match.');
+
+      el().querySelector<HTMLButtonElement>('.empty .link')!.click();
+      await harness.fixture.whenStable();
+
+      expect(url()).toBe('/');
+      const req = backend.expectOne((r) => r.url === '/api/movies');
+      expect(req.request.params.keys().sort()).toEqual(['page', 'size']);
+      req.flush(moviePage(0));
+      await harness.fixture.whenStable();
+      expect(input('title').value).toBe('');
+    });
+
+    it('shows a backend 400 for a year out of range', async () => {
+      await harness.navigateByUrl('/?year=1500');
+      backend
+        .expectOne((r) => r.url === '/api/movies')
+        .flush(
+          { status: 400, title: 'Invalid Request', detail: 'Year must be between 1888 and 2100' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await harness.fixture.whenStable();
+
+      expect(el().querySelector('[role="alert"]')?.textContent).toContain(
+        'Year must be between 1888 and 2100',
+      );
+    });
   });
 });
