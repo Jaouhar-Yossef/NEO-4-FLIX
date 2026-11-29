@@ -3,16 +3,26 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_BASE } from '../api';
-import { MovieDetails, MoviePage } from './movie.models';
+import { MovieDetails, MoviePage, MovieQuery } from './movie.models';
 
-/** docs/api.md §5: movie list, paged (sorted by title by default). */
+/** docs/api.md §5: movie search, paged (sorted by title by default). */
 @Injectable({ providedIn: 'root' })
 export class MovieApi {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_BASE}/movies`;
 
-  list(query: { page: number; size: number }): Observable<MoviePage> {
-    const params = new HttpParams().set('page', query.page).set('size', query.size);
+  list(query: MovieQuery): Observable<MoviePage> {
+    let params = new HttpParams().set('page', query.page).set('size', query.size);
+    // Filters are only sent when set, so an unfiltered call has no empty params.
+    if (query.title) {
+      params = params.set('title', query.title);
+    }
+    if (query.genre) {
+      params = params.set('genre', query.genre);
+    }
+    if (query.year !== undefined) {
+      params = params.set('year', query.year);
+    }
     return this.http.get<MoviePage>(this.base, { params });
   }
 

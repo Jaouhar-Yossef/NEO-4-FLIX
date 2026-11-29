@@ -48,6 +48,25 @@ describe('MovieApi', () => {
     expect(result).toEqual(PAGE);
   });
 
+  it('list sends no filter params when none are set', () => {
+    api.list({ page: 0, size: 20 }).subscribe();
+
+    const req = backend.expectOne((r) => r.url === '/api/movies');
+    expect(req.request.params.keys().sort()).toEqual(['page', 'size']);
+    req.flush(PAGE);
+  });
+
+  it('list sends title, genre and year when set', () => {
+    api.list({ title: 'blade', genre: 'drama', year: 1982, page: 2, size: 20 }).subscribe();
+
+    const req = backend.expectOne((r) => r.url === '/api/movies');
+    expect(req.request.params.get('title')).toBe('blade');
+    expect(req.request.params.get('genre')).toBe('drama');
+    expect(req.request.params.get('year')).toBe('1982');
+    expect(req.request.params.get('page')).toBe('2');
+    req.flush(PAGE);
+  });
+
   it('getById gets the movie by its encoded id', () => {
     const details: MovieDetails = { ...PAGE.content[0], myRating: null, inWatchlist: false };
     let result: MovieDetails | undefined;
