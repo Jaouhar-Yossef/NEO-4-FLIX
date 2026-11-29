@@ -297,6 +297,27 @@ GET /api/movies?genre=Drama&page=0&size=20
 
 Returns a paginated movie response.
 
+
+### GET `/api/movies/genres`
+
+Returns all distinct movie genre names, sorted alphabetically.
+
+Requires an access JWT. Any authenticated user can access this endpoint.
+
+Example response:
+
+```json
+[
+  "Action",
+  "Comedy",
+  "Drama",
+  "Sci-Fi"
+]
+```
+
+Returns an empty array (`[]`) when no genres exist.
+
+
 ### GET `/api/movies/{id}`
 
 Returns movie details for the requested movie ID.

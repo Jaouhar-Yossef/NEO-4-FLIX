@@ -29,6 +29,11 @@ public class MovieController {
 
     private final MovieService movieService;
 
+    @GetMapping("/genres")
+    public List<String> getGenres() {
+        return movieService.getAllGenres();
+    }
+
     @GetMapping({ "", "/search" })
     public MoviePageResponse searchMovies(
             @RequestParam(required = false) String title,
