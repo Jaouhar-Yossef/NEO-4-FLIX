@@ -19,3 +19,12 @@ export interface MoviePage {
   size: number;
   totalElements: number;
 }
+
+/** title: contains, any case. genre: exact name, any case. year: exact release year. */
+export interface MovieQuery {
+  title?: string;
+  genre?: string;
+  year?: number;
+  page: number;
+  size: number;
+}

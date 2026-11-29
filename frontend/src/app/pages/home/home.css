@@ -1,3 +1,35 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.filters label { display: flex; flex-direction: column; gap: 0.25rem; }
+.filters input {
+  padding: 0.4rem 0.6rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+}
+.actions { display: flex; gap: 0.75rem; align-items: center; }
+.actions button[type='submit'] {
+  padding: 0.4rem 1rem;
+  background: var(--color-accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.link {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
 .grid {
   list-style: none;
   padding: 0;
@@ -34,8 +66,9 @@
 .pager a { color: var(--color-accent); text-decoration: none; }
 .pager .disabled { color: var(--color-muted); }
 
-/* Mobile: two narrower columns, tighter pager */
+/* Mobile: filters stacked full width, two narrower columns, tighter pager */
 @media (max-width: 640px) {
+  .filters { flex-direction: column; align-items: stretch; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
   .card { padding: 0.5rem 0.75rem; }
   .pager { gap: 1rem; }
