@@ -31,6 +31,11 @@ public class MovieService {
         private final MovieRepository movieRepository;
         private final GenreRepository genreRepository;
 
+        @Transactional(readOnly = true)
+        public List<String> getAllGenres() {
+                return genreRepository.findAllGenreNames();
+        }
+
         @Transactional
         public Movie createMovie(MovieRequest request) {
 

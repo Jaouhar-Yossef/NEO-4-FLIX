@@ -221,6 +221,29 @@ class MovieServiceTest {
         }
 
         @Test
+        void getAllGenresShouldReturnGenreNamesFromRepository() {
+                List<String> genres = List.of("Action", "Comedy", "Drama", "Sci-Fi");
+                when(genreRepository.findAllGenreNames()).thenReturn(genres);
+
+                List<String> result = movieService.getAllGenres();
+
+                assertEquals(genres, result);
+                verify(genreRepository).findAllGenreNames();
+                verifyNoInteractions(movieRepository);
+        }
+
+        @Test
+        void getAllGenresShouldReturnEmptyListWhenNoGenresExist() {
+                when(genreRepository.findAllGenreNames()).thenReturn(List.of());
+
+                List<String> result = movieService.getAllGenres();
+
+                assertTrue(result.isEmpty());
+                verify(genreRepository).findAllGenreNames();
+                verifyNoInteractions(movieRepository);
+        }
+
+        @Test
         void deleteMovieShouldDeleteMovieWithRelationships() {
                 when(movieRepository.existsById("movie-001")).thenReturn(true);
 

@@ -389,4 +389,33 @@ class MovieControllerTest {
                                 .andExpect(status().isNotFound())
                                 .andExpect(jsonPath("$.title").value("Movie Not Found"));
         }
+
+        @Test
+        void getGenresShouldReturnSortedGenreNames() throws Exception {
+                when(movieService.getAllGenres())
+                                .thenReturn(List.of("Action", "Comedy", "Drama", "Sci-Fi"));
+
+                mockMvc.perform(get("/movies/genres"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$").isArray())
+                                .andExpect(jsonPath("$.length()").value(4))
+                                .andExpect(jsonPath("$[0]").value("Action"))
+                                .andExpect(jsonPath("$[1]").value("Comedy"))
+                                .andExpect(jsonPath("$[2]").value("Drama"))
+                                .andExpect(jsonPath("$[3]").value("Sci-Fi"));
+
+                verify(movieService).getAllGenres();
+        }
+
+        @Test
+        void getGenresShouldReturnEmptyArrayWhenNoGenresExist() throws Exception {
+                when(movieService.getAllGenres()).thenReturn(List.of());
+
+                mockMvc.perform(get("/movies/genres"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$").isArray())
+                                .andExpect(jsonPath("$.length()").value(0));
+
+                verify(movieService).getAllGenres();
+        }
 }
