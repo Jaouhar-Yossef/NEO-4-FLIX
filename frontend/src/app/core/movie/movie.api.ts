@@ -26,6 +26,11 @@ export class MovieApi {
     return this.http.get<MoviePage>(this.base, { params });
   }
 
+  /** Distinct genre names, sorted A–Z ([] when none). Not cached: each page loads it once. */
+  genres(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.base}/genres`);
+  }
+
   /** 404 ProblemDetail for an unknown id. The id is encoded: it can come from a shared link. */
   getById(id: string): Observable<MovieDetails> {
     return this.http.get<MovieDetails>(`${this.base}/${encodeURIComponent(id)}`);
