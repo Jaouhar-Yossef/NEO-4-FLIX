@@ -212,4 +212,77 @@ describe('MovieDetails', () => {
     stars()[3].click();
     expect(backend.expectOne('/api/ratings/movie-001').request.method).toBe('PUT');
   });
+
+  describe('watchlist button', () => {
+    const button = () => el().querySelector<HTMLButtonElement>('.watchlist button')!;
+
+    it('adds the movie (POST) and shows it as in the watchlist after the 204', async () => {
+      await open('/movies/movie-001', MOVIE);
+      expect(button().textContent?.trim()).toBe('Add to watchlist');
+      expect(button().getAttribute('aria-pressed')).toBe('false');
+
+      button().click();
+      await harness.fixture.whenStable();
+      // Locked while saving, and the label is not changed before the server answers.
+      expect(button().disabled).toBe(true);
+      expect(button().textContent?.trim()).toBe('Add to watchlist');
+      button().click();
+
+      const req = backend.expectOne('/api/movies/me/watchlist/movie-001');
+      expect(req.request.method).toBe('POST');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await harness.fixture.whenStable();
+
+      expect(button().textContent?.trim()).toBe('In watchlist ✓ (remove)');
+      expect(button().getAttribute('aria-pressed')).toBe('true');
+      expect(button().disabled).toBe(false);
+    });
+
+    it('removes the movie (DELETE) when it is in the watchlist', async () => {
+      await open('/movies/movie-001', { ...MOVIE, inWatchlist: true });
+      expect(button().textContent?.trim()).toBe('In watchlist ✓ (remove)');
+
+      button().click();
+      const req = backend.expectOne('/api/movies/me/watchlist/movie-001');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await harness.fixture.whenStable();
+
+      expect(button().textContent?.trim()).toBe('Add to watchlist');
+    });
+
+    it('shows the error next to the button and keeps the old state', async () => {
+      await open('/movies/movie-001', MOVIE);
+
+      button().click();
+      backend
+        .expectOne('/api/movies/me/watchlist/movie-001')
+        .flush(
+          { status: 404, title: 'Movie Not Found', detail: 'Movie not found with id: movie-001' },
+          { status: 404, statusText: 'Not Found' },
+        );
+      await harness.fixture.whenStable();
+
+      expect(el().querySelector('.watchlist [role="alert"]')?.textContent).toContain(
+        'Movie not found with id: movie-001',
+      );
+      expect(button().textContent?.trim()).toBe('Add to watchlist');
+      expect(button().disabled).toBe(false);
+    });
+
+    it('uses the fallback message when the error is not a ProblemDetail', async () => {
+      await open('/movies/movie-001', { ...MOVIE, inWatchlist: true });
+
+      button().click();
+      backend
+        .expectOne('/api/movies/me/watchlist/movie-001')
+        .flush(null, { status: 500, statusText: 'Internal Server Error' });
+      await harness.fixture.whenStable();
+
+      expect(el().querySelector('.watchlist [role="alert"]')?.textContent).toContain(
+        'Could not remove from your watchlist. Try again.',
+      );
+      expect(button().textContent?.trim()).toBe('In watchlist ✓ (remove)');
+    });
+  });
 });
