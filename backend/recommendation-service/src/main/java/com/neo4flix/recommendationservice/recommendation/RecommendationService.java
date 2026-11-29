@@ -82,17 +82,17 @@ public class RecommendationService {
         List<RecommendationResponse> recommendations;
 
         if (personalized) {
-            totalElements = recommendationRepository.countPersonalized(
-                    userId, normalizedGenre, filterYear
-            );
+            RecommendationRepository.PersonalizedResult result =
+                    recommendationRepository.getPersonalizedRecommendations(
+                            userId,
+                            normalizedGenre,
+                            filterYear,
+                            (int) offset,
+                            size
+                    );
 
-            recommendations = recommendationRepository.findPersonalized(
-                    userId,
-                    normalizedGenre,
-                    filterYear,
-                    (int) offset,
-                    size
-            );
+            totalElements = result.totalElements();
+            recommendations = result.recommendations();
         } else {
             totalElements = recommendationRepository.countPopular(
                     normalizedGenre, filterYear
