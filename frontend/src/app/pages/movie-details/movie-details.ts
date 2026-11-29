@@ -24,8 +24,11 @@ export class MovieDetails {
 
   /** Route param :id. */
   readonly id = input.required<string>();
-  /** ?page= of the home page the user came from (set by the home card). */
+  /** ?page= and the search of the home page the user came from (set by the home card). */
   readonly page = input<string>();
+  readonly title = input<string>();
+  readonly genre = input<string>();
+  readonly year = input<string>();
 
   protected readonly stars = [1, 2, 3, 4, 5];
   protected readonly movie = signal<Movie | null>(null);
@@ -40,6 +43,13 @@ export class MovieDetails {
     const n = Number(this.page());
     return Number.isInteger(n) && n > 1 ? n : null;
   });
+  /** Back link query: empty values are dropped; the home page validates the rest itself. */
+  protected readonly backQuery = computed(() => ({
+    title: this.title() || null,
+    genre: this.genre() || null,
+    year: this.year() || null,
+    page: this.backPage(),
+  }));
 
   constructor() {
     // switchMap: opening another movie cancels the request for the previous one.

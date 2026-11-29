@@ -1,20 +1,49 @@
 <h1>Movies</h1>
 
+<form class="filters" role="search" [formGroup]="form" (ngSubmit)="search()">
+  <label>
+    Title
+    <input type="search" formControlName="title" placeholder="e.g. Matrix" />
+  </label>
+  <label>
+    Genre
+    <input type="text" formControlName="genre" placeholder="e.g. Drama" />
+  </label>
+  <label>
+    Release year
+    <input type="text" formControlName="year" placeholder="e.g. 1999" inputmode="numeric" maxlength="4" />
+  </label>
+  <div class="actions">
+    <button type="submit">Search</button>
+    @if (filtered()) {
+      <button type="button" class="link" (click)="clear()">Clear</button>
+    }
+  </div>
+</form>
+
+@if (form.controls.year.touched && form.controls.year.invalid) {
+  <p class="error" role="alert">Enter a 4-digit year, like 1999.</p>
+}
+
 @if (loading()) {
   <p>Loading…</p>
 } @else if (error()) {
   <p class="error" role="alert">{{ error() }}</p>
 } @else if (result(); as r) {
   @if (r.totalElements === 0) {
-    <p class="empty">No movies yet.</p>
+    @if (filtered()) {
+      <p class="empty">No movies match. <button type="button" class="link" (click)="clear()">Clear</button></p>
+    } @else {
+      <p class="empty">No movies yet.</p>
+    }
   } @else if (r.content.length === 0) {
     <p class="empty">This page is empty. <a routerLink="/" [queryParams]="{ page: null }" queryParamsHandling="merge">Go to the first page</a></p>
   } @else {
     <ul class="grid">
       @for (m of r.content; track m.id) {
         <li>
-          <!-- ?page= lets the details page link back to this page (page 1 = no param). -->
-          <a class="card" [routerLink]="['/movies', m.id]" [queryParams]="{ page: page() > 1 ? page() : null }">
+          <!-- The search and ?page= let the details page link back to these results. -->
+          <a class="card" [routerLink]="['/movies', m.id]" [queryParams]="detailsQuery()">
             <span class="title">{{ m.title }}</span>
             @if (m.releaseYear) {
               <span class="muted">{{ m.releaseYear }}</span>

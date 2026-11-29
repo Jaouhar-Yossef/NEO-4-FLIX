@@ -1,4 +1,4 @@
-<a class="back" routerLink="/" [queryParams]="{ page: backPage() }">‹ Back to movies</a>
+<a class="back" routerLink="/" [queryParams]="backQuery()">‹ Back to movies</a>
 
 @if (loading()) {
   <p>Loading…</p>
