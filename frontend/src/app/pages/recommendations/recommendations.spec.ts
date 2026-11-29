@@ -42,6 +42,9 @@ function recommendationPage(over: Partial<RecommendationPage> = {}): Recommendat
 
 const EMPTY = recommendationPage({ content: [], totalElements: 0, totalPages: 0 });
 
+const GENRES_URL = '/api/movies/genres';
+const GENRES = ['Action', 'Drama', 'Science Fiction'];
+
 describe('Recommendations', () => {
   let backend: HttpTestingController;
   let harness: RouterTestingHarness;
@@ -65,16 +68,26 @@ describe('Recommendations', () => {
   const el = () => harness.routeNativeElement as HTMLElement;
   const isRecommendations = (r: { url: string }) => r.url === '/api/recommendations';
 
-  /** Opens the url, answers the request and returns its params. */
+  const genreSelect = () => el().querySelector<HTMLSelectElement>('select[formControlName="genre"]')!;
+
+  /** Opens the url, answers the genre list and the request, and returns its params. */
   async function open(url: string, body: RecommendationPage) {
     await harness.navigateByUrl(url);
+    backend.expectOne(GENRES_URL).flush(GENRES);
     const req = backend.expectOne(isRecommendations);
     req.flush(body);
     await harness.fixture.whenStable();
     return req.request.params;
   }
 
-  function type(name: 'genre' | 'year', value: string): void {
+  /** Picking a genre applies the filters right away, like a submit. */
+  async function pickGenre(value: string): Promise<void> {
+    genreSelect().value = value;
+    genreSelect().dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+  }
+
+  function type(name: 'year', value: string): void {
     const input = el().querySelector<HTMLInputElement>(`input[formControlName="${name}"]`)!;
     input.value = value;
     input.dispatchEvent(new Event('input'));
@@ -111,7 +124,7 @@ describe('Recommendations', () => {
     expect(params.get('genre')).toBe('Drama');
     expect(params.get('year')).toBe('2014');
     expect(params.get('page')).toBe('1');
-    expect(el().querySelector<HTMLInputElement>('input[formControlName="genre"]')!.value).toBe('Drama');
+    expect(genreSelect().value).toBe('Drama');
     expect(el().querySelector<HTMLInputElement>('input[formControlName="year"]')!.value).toBe('2014');
     expect(el().textContent).toContain('Page 2 of 2');
   });
@@ -119,9 +132,8 @@ describe('Recommendations', () => {
   it('writes the filters to the URL, back to page 1, and reloads', async () => {
     await open('/recommendations?page=2', recommendationPage({ page: 1, totalPages: 2 }));
 
-    type('genre', '  Science Fiction ');
     type('year', '2014');
-    await submit();
+    await pickGenre('Science Fiction');
 
     expect(router.url).toBe('/recommendations?genre=Science%20Fiction&year=2014');
     const req = backend.expectOne(isRecommendations);
@@ -129,6 +141,66 @@ describe('Recommendations', () => {
     expect(req.request.params.get('year')).toBe('2014');
     expect(req.request.params.get('page')).toBe('0');
     req.flush(recommendationPage());
+  });
+
+  describe('genre select', () => {
+    const options = () => [...genreSelect().options].map((o) => o.text.trim());
+
+    it('lists "All genres" first, then the genre list', async () => {
+      await open('/recommendations', recommendationPage());
+
+      expect(options()).toEqual(['All genres', ...GENRES]);
+      expect(genreSelect().value).toBe('');
+      expect(el().querySelector('label select')).toBe(genreSelect());
+    });
+
+    it('keeps a ?genre= that is not in the list as a selected option, and still filters', async () => {
+      const params = await open('/recommendations?genre=drama', recommendationPage());
+
+      expect(params.get('genre')).toBe('drama');
+      expect(options()).toEqual(['All genres', 'drama', ...GENRES]);
+      expect(genreSelect().value).toBe('drama');
+    });
+
+    it('"All genres" removes the genre from the URL and goes back to page 1', async () => {
+      await open(
+        '/recommendations?genre=Drama&year=2014&page=2',
+        recommendationPage({ page: 1, totalPages: 2 }),
+      );
+
+      await pickGenre('');
+
+      expect(router.url).toBe('/recommendations?year=2014');
+      const req = backend.expectOne(isRecommendations);
+      expect(req.request.params.has('genre')).toBe(false);
+      expect(req.request.params.get('page')).toBe('0');
+      req.flush(recommendationPage());
+    });
+
+    it('loads the genre list once per visit, not on each filter change', async () => {
+      await open('/recommendations', recommendationPage());
+
+      await pickGenre('Action');
+      backend.expectOne(isRecommendations).flush(recommendationPage());
+
+      backend.expectNone(GENRES_URL);
+    });
+
+    it('still loads the recommendations when the genre list fails, keeping the URL genre', async () => {
+      await harness.navigateByUrl('/recommendations?genre=Drama');
+      backend
+        .expectOne(GENRES_URL)
+        .flush({ status: 500, title: 'Internal Server Error' }, { status: 500, statusText: 'Server Error' });
+      const req = backend.expectOne(isRecommendations);
+      expect(req.request.params.get('genre')).toBe('Drama');
+      req.flush(recommendationPage());
+      await harness.fixture.whenStable();
+
+      expect(el().querySelectorAll('a.card').length).toBe(2);
+      expect(el().querySelector('[role="status"]')?.textContent).toContain('Could not load the genre list');
+      expect(options()).toEqual(['All genres', 'Drama']);
+      expect(genreSelect().value).toBe('Drama');
+    });
   });
 
   it('clears the filters from the URL', async () => {
@@ -154,6 +226,7 @@ describe('Recommendations', () => {
 
   it('does not call the API with a bad year from a shared URL', async () => {
     await harness.navigateByUrl('/recommendations?year=abc');
+    backend.expectOne(GENRES_URL).flush(GENRES);
     await harness.fixture.whenStable();
 
     backend.expectNone(isRecommendations);
@@ -184,6 +257,7 @@ describe('Recommendations', () => {
 
   it('shows the ProblemDetail message on error', async () => {
     await harness.navigateByUrl('/recommendations?year=2014');
+    backend.expectOne(GENRES_URL).flush(GENRES);
     backend
       .expectOne(isRecommendations)
       .flush(
