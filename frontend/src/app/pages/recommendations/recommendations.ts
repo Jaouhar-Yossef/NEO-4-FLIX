@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,6 +8,7 @@ import { MovieApi } from '../../core/movie/movie.api';
 import { problemMessage } from '../../core/problem-detail';
 import { RecommendationApi } from '../../core/recommendation/recommendation.api';
 import { RecommendationPage } from '../../core/recommendation/recommendation.models';
+import { MovieCard } from '../../shared/movie-card/movie-card';
 
 const PAGE_SIZE = 20;
 // Same cap as the home page: keeps page * size far from an int overflow in the backend.
@@ -39,7 +39,7 @@ function readFilters(params: ParamMap): Filters {
 }
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, MovieCard],
   selector: 'app-recommendations',
   styleUrl: './recommendations.css',
   templateUrl: './recommendations.html',

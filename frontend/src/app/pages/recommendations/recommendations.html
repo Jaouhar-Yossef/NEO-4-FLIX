@@ -53,22 +53,7 @@
     <ul class="grid">
       @for (m of r.content; track m.id) {
         <li>
-          <a class="card" [routerLink]="['/movies', m.id]">
-            <span class="title">{{ m.title }}</span>
-            @if (m.releaseYear) {
-              <span class="muted">{{ m.releaseYear }}</span>
-            }
-            <span class="muted">{{ m.genres.join(', ') }}</span>
-            @if (m.averageRating !== null) {
-              <span>
-                <span class="star" aria-hidden="true">★</span>
-                {{ m.averageRating | number: '1.1-1' }}
-                <span class="muted">({{ m.ratingCount }} {{ m.ratingCount === 1 ? 'rating' : 'ratings' }})</span>
-              </span>
-            } @else {
-              <span class="muted">Not rated yet</span>
-            }
-          </a>
+          <app-movie-card [movie]="m" />
         </li>
       }
     </ul>
