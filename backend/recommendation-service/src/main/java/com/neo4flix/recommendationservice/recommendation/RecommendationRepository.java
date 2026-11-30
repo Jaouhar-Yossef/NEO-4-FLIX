@@ -20,9 +20,8 @@ public class RecommendationRepository {
             long totalElements) {
     }
 
-    private static final Logger log =
-        LoggerFactory.getLogger(RecommendationRepository.class);
-        
+    private static final Logger log = LoggerFactory.getLogger(RecommendationRepository.class);
+
     private final Neo4jClient neo4jClient;
 
     public RecommendationRepository(Neo4jClient neo4jClient) {
@@ -84,115 +83,103 @@ public class RecommendationRepository {
             graphCreated = true;
 
             return neo4jClient.query("""
-                    CALL gds.nodeSimilarity.stream(
-                        $graphName,
-                        {
-                            topK: 1000,
-                            similarityCutoff: 0.0
-                        }
-                    )
-                    YIELD node1, node2, similarity
+                                   CALL gds.nodeSimilarity.stream(
+                                       $graphName,
+                                       {
+                                           topK: 1000,
+                                           similarityCutoff: 0.0
+                                       }
+                                   )
+                                   YIELD node1, node2, similarity
 
-                    WITH gds.util.asNode(node1) AS sourceUser,
-                         gds.util.asNode(node2) AS targetUser,
-                         similarity
+                                   WITH gds.util.asNode(node1) AS sourceUser,
+                                        gds.util.asNode(node2) AS targetUser,
+                                        similarity
 
-                    WHERE sourceUser:User
-                      AND sourceUser.id = $userId
-                      AND targetUser:User
+                                   WHERE sourceUser:User
+                                     AND sourceUser.id = $userId
+                                     AND targetUser:User
 
-                    MATCH (sourceUser)-[my:RATED]->(shared:Movie)
-                          <-[their:RATED]-(targetUser)
+                                   MATCH (sourceUser)-[my:RATED]->(shared:Movie)
+                                         <-[their:RATED]-(targetUser)
 
-                    WITH targetUser,
-                         similarity,
-                         avg(abs(
-                             toFloat(my.rating) - toFloat(their.rating)
-                         )) AS avgDifference
+                                   WITH targetUser,
+                                        similarity,
+                                        avg(abs(
+                                            toFloat(my.rating) - toFloat(their.rating)
+                                        )) AS avgDifference
 
-                    WITH targetUser,
-                         similarity / (1.0 + avgDifference) AS adjustedSimilarity
+                                   WITH targetUser,
+                                        similarity / (1.0 + avgDifference) AS adjustedSimilarity
 
-                    MATCH (targetUser)-[candidateRating:RATED]->(movie:Movie)
+                                   MATCH (targetUser)-[candidateRating:RATED]->(movie:Movie)
 
-                    WHERE candidateRating.rating >= 4
-                      AND NOT EXISTS {
-                          MATCH (:User {id: $userId})-[:RATED]->(movie)
-                      }
-                      AND ($year = -1 OR movie.releaseYear = $year)
-                      AND (
-                          $genre = ''
-                          OR EXISTS {
-                              MATCH (movie)-[:HAS_GENRE]->(filterGenre:Genre)
-                              WHERE toLower(filterGenre.name) = toLower($genre)
-                          }
-                      )
+                                   WHERE candidateRating.rating >= 4
+                                     AND NOT EXISTS {
+                                         MATCH (:User {id: $userId})-[:RATED]->(movie)
+                                     }
+                                     AND ($year = -1 OR movie.releaseYear = $year)
+                                     AND (
+                                         $genre = ''
+                                         OR EXISTS {
+                                             MATCH (movie)-[:HAS_GENRE]->(filterGenre:Genre)
+                                             WHERE toLower(filterGenre.name) = toLower($genre)
+                                         }
+                                     )
 
-                    WITH movie,
-                         collect(DISTINCT {
-                             userId: targetUser.id,
-                             similarity: adjustedSimilarity,
-                             rating: toFloat(candidateRating.rating)
-                         }) AS supporters
+                                   WITH movie,
+                                        collect(DISTINCT {
+                                            userId: targetUser.id,
+                                            similarity: adjustedSimilarity,
+                                            rating: toFloat(candidateRating.rating)
+                                        }) AS supporters
 
-                    WITH movie,
-                         supporters,
-                         reduce(
-                             weighted = 0.0,
-                             item IN supporters |
-                             weighted + item.similarity * item.rating
-                         ) AS weightedScore,
-                         reduce(
-                             weights = 0.0,
-                             item IN supporters |
-                             weights + item.similarity
-                         ) AS totalWeight
+                                   WITH movie,
+                    supporters,
+                    reduce(
+                        weighted = 0.0,
+                        item IN supporters |
+                        weighted + item.similarity * item.rating
+                    ) AS relevanceScore,
+                    size(supporters) AS similarUsersCount
 
-                    WITH movie,
-                         supporters,
-                         CASE
-                             WHEN totalWeight = 0.0 THEN 0.0
-                             ELSE weightedScore / totalWeight
-                         END AS relevanceScore,
-                         size(supporters) AS similarUsersCount
+                                   CALL (movie) {
+                                       OPTIONAL MATCH (:User)-[r:RATED]->(movie)
+                                       RETURN avg(r.rating) AS averageRating,
+                                              count(r) AS ratingCount
+                                   }
 
-                    CALL (movie) {
-                        OPTIONAL MATCH (:User)-[r:RATED]->(movie)
-                        RETURN avg(r.rating) AS averageRating,
-                               count(r) AS ratingCount
-                    }
+                                   OPTIONAL MATCH (movie)-[:HAS_GENRE]->(g:Genre)
 
-                    OPTIONAL MATCH (movie)-[:HAS_GENRE]->(g:Genre)
+                                   WITH movie,
+                                        relevanceScore,
+                                        similarUsersCount,
+                                        averageRating,
+                                        ratingCount,
+                                        collect(DISTINCT g.name) AS genres
 
-                    WITH movie,
-                         relevanceScore,
-                         similarUsersCount,
-                         averageRating,
-                         ratingCount,
-                         collect(DISTINCT g.name) AS genres
+                                   WITH {
+                                       id: movie.id,
+                                       title: movie.title,
+                                       releaseYear: movie.releaseYear,
+                                       genres: genres,
+                                       averageRating: averageRating,
+                                       ratingCount: ratingCount,
+                                       relevanceScore: relevanceScore,
+                                       similarUsersCount: toInteger(similarUsersCount)
+                                   } AS recommendation
 
-                    WITH {
-                        id: movie.id,
-                        title: movie.title,
-                        releaseYear: movie.releaseYear,
-                        genres: genres,
-                        averageRating: averageRating,
-                        ratingCount: ratingCount,
-                        relevanceScore: relevanceScore,
-                        similarUsersCount: toInteger(similarUsersCount)
-                    } AS recommendation
+                                   ORDER BY recommendation.relevanceScore DESC,
+                                            recommendation.averageRating DESC,
+                                            recommendation.ratingCount DESC,
+                                            recommendation.title ASC
 
-                    ORDER BY recommendation.relevanceScore DESC,
-                             recommendation.averageRating DESC,
-                             recommendation.ratingCount DESC,
-                             recommendation.title ASC
+                                   WITH collect(recommendation) AS allRecommendations
 
-                    WITH collect(recommendation) AS allRecommendations
-
-                    RETURN size(allRecommendations) AS totalElements,
-                           allRecommendations[$skip..($skip + $limit)]
-                               AS recommendations
-                    """)
+                                   RETURN size(allRecommendations) AS totalElements,
+                                          allRecommendations[$skip..($skip + $limit)]
+                                              AS recommendations
+                                   """)
                     .bind(graphName).to("graphName")
                     .bind(userId).to("userId")
                     .bind(genre).to("genre")
@@ -223,13 +210,14 @@ public class RecommendationRepository {
                             .fetch()
                             .one();
                 } catch (RuntimeException cleanupException) {
-                  log.warn("Failed to drop GDS graph {}", graphName, cleanupException);
+                    log.warn("Failed to drop GDS graph {}", graphName, cleanupException);
                 }
             }
         }
     }
 
     public List<RecommendationResponse> findPopular(
+            String userId,
             String genre,
             int year,
             int skip,
@@ -245,6 +233,9 @@ public class RecommendationRepository {
                           WHERE toLower(filterGenre.name) = toLower($genre)
                       }
                   )
+                  AND NOT EXISTS {
+                      MATCH (:User {id: $userId})-[:RATED]->(movie)
+                  }
 
                 OPTIONAL MATCH (:User)-[r:RATED]->(movie)
 
@@ -276,6 +267,7 @@ public class RecommendationRepository {
                 SKIP $skip
                 LIMIT $limit
                 """)
+                .bind(userId).to("userId")
                 .bind(genre).to("genre")
                 .bind(year).to("year")
                 .bind(skip).to("skip")
@@ -285,7 +277,7 @@ public class RecommendationRepository {
                 .all());
     }
 
-    public long countPopular(String genre, int year) {
+    public long countPopular(String userId, String genre, int year) {
         return neo4jClient.query("""
                 MATCH (movie:Movie)
                 WHERE ($year = -1 OR movie.releaseYear = $year)
@@ -296,8 +288,12 @@ public class RecommendationRepository {
                           WHERE toLower(filterGenre.name) = toLower($genre)
                       }
                   )
+                  AND NOT EXISTS {
+                      MATCH (:User {id: $userId})-[:RATED]->(movie)
+                  }
                 RETURN count(movie) AS total
                 """)
+                .bind(userId).to("userId")
                 .bind(genre).to("genre")
                 .bind(year).to("year")
                 .fetchAs(Long.class)

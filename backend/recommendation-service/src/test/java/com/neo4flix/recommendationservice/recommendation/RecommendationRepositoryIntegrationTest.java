@@ -116,16 +116,15 @@ class RecommendationRepositoryIntegrationTest {
                 // Ratings below 4 must not produce recommendations.
                 createRating(similarUser, lowRatedMovie, 3);
 
-                RecommendationRepository.PersonalizedResult personalizedResult =
-                                recommendationRepository.getPersonalizedRecommendations(
+                RecommendationRepository.PersonalizedResult personalizedResult = recommendationRepository
+                                .getPersonalizedRecommendations(
                                                 currentUser,
                                                 "action",
                                                 2024,
                                                 0,
                                                 10);
 
-                List<RecommendationResponse> results =
-                                personalizedResult.recommendations();
+                List<RecommendationResponse> results = personalizedResult.recommendations();
 
                 assertEquals(1, results.size());
 
@@ -166,19 +165,17 @@ class RecommendationRepositoryIntegrationTest {
                 createRating(similarUser, candidateA, 5);
                 createRating(similarUser, candidateB, 5);
 
-                RecommendationRepository.PersonalizedResult firstResult =
-                                recommendationRepository.getPersonalizedRecommendations(
+                RecommendationRepository.PersonalizedResult firstResult = recommendationRepository
+                                .getPersonalizedRecommendations(
                                                 currentUser, "", -1, 0, 1);
 
-                RecommendationRepository.PersonalizedResult secondResult =
-                                recommendationRepository.getPersonalizedRecommendations(
+                RecommendationRepository.PersonalizedResult secondResult = recommendationRepository
+                                .getPersonalizedRecommendations(
                                                 currentUser, "", -1, 1, 1);
 
-                List<RecommendationResponse> firstPage =
-                                firstResult.recommendations();
+                List<RecommendationResponse> firstPage = firstResult.recommendations();
 
-                List<RecommendationResponse> secondPage =
-                                secondResult.recommendations();
+                List<RecommendationResponse> secondPage = secondResult.recommendations();
 
                 assertEquals(2L, firstResult.totalElements());
                 assertEquals(2L, secondResult.totalElements());
@@ -197,15 +194,87 @@ class RecommendationRepositoryIntegrationTest {
         }
 
         @Test
+        void personalizedRecommendationsShouldRankMoviesByCombinedSimilaritySupport() {
+                String currentUser = testPrefix + "current-user";
+                String strongUserOne = testPrefix + "strong-user-one";
+                String strongUserTwo = testPrefix + "strong-user-two";
+                String weakUser = testPrefix + "weak-user";
+
+                String sharedOne = testPrefix + "shared-one";
+                String sharedTwo = testPrefix + "shared-two";
+                String sharedThree = testPrefix + "shared-three";
+
+                String weakCandidate = testPrefix + "weak-candidate";
+                String strongCandidate = testPrefix + "strong-candidate";
+
+                createUser(currentUser);
+                createUser(strongUserOne);
+                createUser(strongUserTwo);
+                createUser(weakUser);
+
+                createMovie(sharedOne, "Shared One", 2024, List.of("Drama"));
+                createMovie(sharedTwo, "Shared Two", 2024, List.of("Drama"));
+                createMovie(sharedThree, "Shared Three", 2024, List.of("Drama"));
+
+                createMovie(weakCandidate, "Weak Candidate", 2024, List.of("Action"));
+                createMovie(strongCandidate, "Strong Candidate", 2024, List.of("Action"));
+
+                // Current user rates three shared movies.
+                createRating(currentUser, sharedOne, 5);
+                createRating(currentUser, sharedTwo, 5);
+                createRating(currentUser, sharedThree, 5);
+
+                // Two strong supporters share all three movies with the current user.
+                for (String strongUser : List.of(strongUserOne, strongUserTwo)) {
+                        createRating(strongUser, sharedOne, 5);
+                        createRating(strongUser, sharedTwo, 5);
+                        createRating(strongUser, sharedThree, 5);
+
+                        createRating(strongUser, strongCandidate, 4);
+                }
+
+                // Weak supporter shares only one movie with the current user.
+                createRating(weakUser, sharedOne, 5);
+                createRating(weakUser, weakCandidate, 5);
+
+                RecommendationRepository.PersonalizedResult result = recommendationRepository
+                                .getPersonalizedRecommendations(
+                                                currentUser,
+                                                "action",
+                                                2024,
+                                                0,
+                                                10);
+
+                List<RecommendationResponse> recommendations = result.recommendations();
+
+                assertEquals(2, recommendations.size());
+                assertEquals(2L, result.totalElements());
+
+                // The movie with two strong supporters must rank first.
+                assertEquals(strongCandidate, recommendations.get(0).id());
+                assertEquals(2L, recommendations.get(0).similarUsersCount());
+
+                // The movie with one weak supporter must rank second.
+                assertEquals(weakCandidate, recommendations.get(1).id());
+                assertEquals(1L, recommendations.get(1).similarUsersCount());
+
+                assertTrue(
+                                recommendations.get(0).relevanceScore() > recommendations.get(1).relevanceScore());
+        }
+
+        @Test
         void popularRecommendationsShouldReturnRatingsAndApplyFilters() {
+
                 String userOne = testPrefix + "user-one";
                 String userTwo = testPrefix + "user-two";
+                String requester = testPrefix + "requester";
 
                 String actionMovie = testPrefix + "action-movie";
                 String comedyMovie = testPrefix + "comedy-movie";
 
                 createUser(userOne);
                 createUser(userTwo);
+                createUser(requester);
 
                 createMovie(
                                 actionMovie,
@@ -225,6 +294,7 @@ class RecommendationRepositoryIntegrationTest {
                 createRating(userOne, comedyMovie, 5);
 
                 List<RecommendationResponse> results = recommendationRepository.findPopular(
+                                requester,
                                 "action",
                                 2024,
                                 0,
@@ -248,12 +318,17 @@ class RecommendationRepositoryIntegrationTest {
 
                 assertEquals(
                                 1L,
-                                recommendationRepository.countPopular("action", 2024));
+                                recommendationRepository.countPopular(
+                                                requester, "action", 2024));
         }
 
         @Test
         void popularRecommendationsShouldSupportPaginationAndCounting() {
+
+                String requester = testPrefix + "requester";
                 String uniqueGenre = testPrefix + "PaginationGenre";
+
+                createUser(requester);
 
                 createMovie(
                                 testPrefix + "movie-a",
@@ -274,13 +349,13 @@ class RecommendationRepositoryIntegrationTest {
                                 List.of(uniqueGenre));
 
                 long total = recommendationRepository.countPopular(
-                                uniqueGenre, -1);
+                                requester, uniqueGenre, -1);
 
                 List<RecommendationResponse> firstPage = recommendationRepository.findPopular(
-                                uniqueGenre, -1, 0, 2);
+                                requester, uniqueGenre, -1, 0, 2);
 
                 List<RecommendationResponse> secondPage = recommendationRepository.findPopular(
-                                uniqueGenre, -1, 2, 2);
+                                requester, uniqueGenre, -1, 2, 2);
 
                 assertEquals(3L, total);
                 assertEquals(2, firstPage.size());
@@ -367,5 +442,45 @@ class RecommendationRepositoryIntegrationTest {
                                                         "rating", rating))
                                         .consume();
                 }
+        }
+
+        @Test
+        void popularRecommendationsShouldExcludeMoviesRatedByCurrentUser() {
+                String requester = testPrefix + "requester";
+                String anotherUser = testPrefix + "another-user";
+
+                String ratedMovie = testPrefix + "rated-movie";
+                String unratedMovie = testPrefix + "unrated-movie";
+
+                String uniqueGenre = testPrefix + "ExclusionGenre";
+
+                createUser(requester);
+                createUser(anotherUser);
+
+                createMovie(
+                                ratedMovie,
+                                "Rated Movie",
+                                2024,
+                                List.of(uniqueGenre));
+
+                createMovie(
+                                unratedMovie,
+                                "Unrated Movie",
+                                2024,
+                                List.of(uniqueGenre));
+
+                createRating(requester, ratedMovie, 5);
+                createRating(anotherUser, unratedMovie, 4);
+
+                List<RecommendationResponse> results = recommendationRepository.findPopular(
+                                requester, uniqueGenre, -1, 0, 10);
+
+                assertEquals(1, results.size());
+                assertEquals(unratedMovie, results.get(0).id());
+
+                assertEquals(
+                                1L,
+                                recommendationRepository.countPopular(
+                                                requester, uniqueGenre, -1));
         }
 }
