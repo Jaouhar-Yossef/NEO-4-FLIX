@@ -1,6 +1,6 @@
-# Neo4flix — Backend Automated Testing
+# Neo4flix — Automated Testing
 
-This document describes the backend automated test suites and how to run them.
+This document describes the automated test suites (backend and frontend) and how to run them.
 
 ## 1. Testing stack
 
@@ -12,16 +12,18 @@ The backend tests use:
 - Spring MVC test support for controller tests.
 - Neo4j integration tests for repository queries and graph behavior.
 
+The frontend tests use Vitest through the Angular CLI (`ng test`).
+
 ## 2. Test coverage by service
 
 | Service | Test classes | Tests passed |
 |---|---|---:|
-| Movie Service | MovieServiceTest, MovieControllerTest, MovieRepositoryIntegrationTest | 32 |
-| Rating Service | RatingServiceTest, RatingControllerTest, RatingRepositoryIntegrationTest | 33 |
-| Recommendation Service | RecommendationServiceTest, RecommendationControllerTest, RecommendationRepositoryIntegrationTest | 26 |
-| User Service | AuthControllerTest, PasswordPolicyTest, TotpServiceTest, JwtServiceTest, UserControllerTest, UserServiceTest | 35 |
-| API Gateway | ApiGatewayApplicationTests, CorsTest, GatewayErrorHandlerTest, GatewayRoutesTest, GatewayTimeoutTest, JwtAuthFilterTest | 25 |
-| **Total** | | **151** |
+| Movie Service | MovieServiceTest, MovieControllerTest, MovieRepositoryIntegrationTest | updated in NEO-27 |
+| Rating Service | RatingServiceTest, RatingControllerTest, RatingRepositoryIntegrationTest | updated in NEO-27 |
+| Recommendation Service | RecommendationServiceTest, RecommendationControllerTest, RecommendationRepositoryIntegrationTest | updated in NEO-27 |
+| User Service | AuthControllerTest, PasswordPolicyTest, TotpServiceTest, JwtServiceTest, UserControllerTest, UserServiceTest | updated in NEO-27 |
+| API Gateway | ApiGatewayApplicationTests, CorsTest, GatewayErrorHandlerTest, GatewayRoutesTest, GatewayTimeoutTest, JwtAuthFilterTest | updated in NEO-27 |
+| Frontend | `*.spec.ts` files under `frontend/src` (Vitest) | updated in NEO-27 |
 
 The test suites cover:
 
@@ -60,8 +62,8 @@ The test suites cover:
 
 ## 3. Prerequisites
 
-- Java 21.
-- Maven.
+- Java 21 and Maven (backend).
+- Node 24 (frontend).
 - A running Neo4j instance for repository integration tests.
 - Project environment variables configured in `.env`.
 
@@ -78,7 +80,7 @@ Load environment variables before running tests when required:
 
 ```bash
 set -a
-source .env
+source ./.env
 set +a
 ```
 
@@ -97,13 +99,15 @@ mvn -f backend/recommendation-service/pom.xml test
 mvn -f backend/api-gateway/pom.xml test
 ```
 
-The expected result for the currently verified test suites is:
+Frontend (no Neo4j needed):
 
-```text
-151 tests passed
-0 failures
-0 errors
+```bash
+cd frontend
+npm ci
+npm test
 ```
+
+Expected: 0 failures and 0 errors in every suite. The counts per suite are updated in NEO-27.
 
 ## 5. Run an individual test class
 

@@ -1,6 +1,6 @@
 # ADR 0002: Local HTTPS certificates, self-signed fallback
 
-- Status: proposed (needs Youssef's sign-off)
+- Status: accepted
 - Date: 2026-11-30
 
 ## Context
