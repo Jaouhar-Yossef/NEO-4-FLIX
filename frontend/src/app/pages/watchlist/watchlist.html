@@ -1,1 +1,32 @@
-<p>watchlist works!</p>
+<h1>Watchlist</h1>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+} @else if (movies(); as list) {
+  @if (list.length === 0) {
+    <p class="empty">Your watchlist is empty. <a routerLink="/">Browse movies</a></p>
+  } @else {
+    <ul class="grid">
+      @for (m of list; track m.id) {
+        <li>
+          <app-movie-card [movie]="m">
+            <button
+              type="button"
+              class="link"
+              [disabled]="removing().has(m.id)"
+              [attr.aria-label]="'Remove ' + m.title + ' from your watchlist'"
+              (click)="remove(m)"
+            >
+              {{ removing().has(m.id) ? 'Removing…' : 'Remove' }}
+            </button>
+            @if (removeError()?.id === m.id) {
+              <span class="error" role="alert">{{ removeError()?.message }}</span>
+            }
+          </app-movie-card>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <p>Loading…</p>
+}
