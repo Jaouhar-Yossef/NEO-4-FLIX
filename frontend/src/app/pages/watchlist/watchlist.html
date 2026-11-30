@@ -12,13 +12,15 @@
           <app-movie-card [movie]="m">
             <button
               type="button"
-              class="link"
+              class="link remove"
               [disabled]="removing().has(m.id)"
               [attr.aria-label]="'Remove ' + m.title + ' from your watchlist'"
               (click)="remove(m)"
             >
+              <app-icon name="trash" />
               {{ removing().has(m.id) ? 'Removing…' : 'Remove' }}
             </button>
+            <app-share-button [movieId]="m.id" [title]="m.title" />
             @if (removeError()?.id === m.id) {
               <span class="error" role="alert">{{ removeError()?.message }}</span>
             }

@@ -5,10 +5,12 @@ import { RouterLink } from '@angular/router';
 import { MovieSummary } from '../../core/movie/movie.models';
 import { WatchlistApi } from '../../core/movie/watchlist.api';
 import { problemMessage } from '../../core/problem-detail';
+import { Icon } from '../../shared/icon/icon';
 import { MovieCard } from '../../shared/movie-card/movie-card';
+import { ShareButton } from '../../shared/share-button/share-button';
 
 @Component({
-  imports: [RouterLink, MovieCard],
+  imports: [RouterLink, Icon, MovieCard, ShareButton],
   selector: 'app-watchlist',
   styleUrl: './watchlist.css',
   templateUrl: './watchlist.html',

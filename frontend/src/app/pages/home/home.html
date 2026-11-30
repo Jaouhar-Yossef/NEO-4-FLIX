@@ -51,7 +51,9 @@
       @for (m of r.content; track m.id) {
         <li>
           <!-- The search and ?page= let the details page link back to these results. -->
-          <app-movie-card [movie]="m" [queryParams]="detailsQuery()" />
+          <app-movie-card [movie]="m" [queryParams]="detailsQuery()">
+            <app-share-button [movieId]="m.id" [title]="m.title" />
+          </app-movie-card>
         </li>
       }
     </ul>

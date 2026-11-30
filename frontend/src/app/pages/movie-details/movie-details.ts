@@ -11,10 +11,11 @@ import { WatchlistApi } from '../../core/movie/watchlist.api';
 import { MovieDetails as Movie } from '../../core/movie/movie.models';
 import { problemMessage } from '../../core/problem-detail';
 import { RatingApi } from '../../core/rating/rating.api';
+import { Icon } from '../../shared/icon/icon';
 import { ShareButton } from '../../shared/share-button/share-button';
 
 @Component({
-  imports: [RouterLink, DecimalPipe, ShareButton],
+  imports: [RouterLink, DecimalPipe, Icon, ShareButton],
   selector: 'app-movie-details',
   styleUrl: './movie-details.css',
   templateUrl: './movie-details.html',

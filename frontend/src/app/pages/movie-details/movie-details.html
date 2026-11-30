@@ -35,6 +35,7 @@
         [disabled]="watchlistSaving()"
         (click)="toggleWatchlist()"
       >
+        <app-icon [name]="m.inWatchlist ? 'bookmark-filled' : 'bookmark'" />
         {{ m.inWatchlist ? 'In watchlist ✓ (remove)' : 'Add to watchlist' }}
       </button>
       @if (watchlistSaving()) {

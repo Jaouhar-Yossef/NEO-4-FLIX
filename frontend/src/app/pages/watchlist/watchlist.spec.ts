@@ -46,7 +46,7 @@ describe('Watchlist', () => {
     return { fixture, el };
   }
 
-  const removeButtons = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('.card-actions button')];
+  const removeButtons = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('.card-actions button.remove')];
 
   it('lists each movie as a card linking to its details page', async () => {
     const { el } = await render((req) => req.flush([QUIET, MATRIX]));
@@ -60,6 +60,9 @@ describe('Watchlist', () => {
     expect(cards[0].textContent).toContain('4.2');
     expect(cards[1].textContent).toContain('Not rated yet');
     expect(removeButtons(el).map((b) => b.textContent?.trim())).toEqual(['Remove', 'Remove']);
+    expect(removeButtons(el)[0].querySelector('app-icon svg')).not.toBeNull();
+    expect(el.querySelectorAll('.card-actions button.share').length).toBe(2);
+    expect(el.querySelector('a.card button')).toBeNull();
   });
 
   it('removes a movie from the list after the 204', async () => {

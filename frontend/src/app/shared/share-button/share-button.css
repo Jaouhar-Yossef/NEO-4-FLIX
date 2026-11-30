@@ -1,6 +1,9 @@
 :host { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 
 .share {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0;
   background: none;
   border: none;
@@ -9,7 +12,7 @@
 }
 .share:disabled { color: var(--color-muted); cursor: wait; }
 
-.muted { color: var(--color-muted); }
+.copied { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--color-muted); }
 
 .manual { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; color: var(--color-muted); }
 .manual input {

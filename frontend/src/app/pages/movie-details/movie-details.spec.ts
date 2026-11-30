@@ -236,6 +236,8 @@ describe('MovieDetails', () => {
 
       expect(button().textContent?.trim()).toBe('In watchlist ✓ (remove)');
       expect(button().getAttribute('aria-pressed')).toBe('true');
+      // Filled bookmark icon once the movie is in the watchlist.
+      expect(button().querySelector('app-icon path')?.getAttribute('fill')).toBe('currentColor');
       expect(button().disabled).toBe(false);
     });
 

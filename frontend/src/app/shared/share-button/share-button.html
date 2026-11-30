@@ -1,8 +1,9 @@
 <button type="button" class="share" [disabled]="busy()" [attr.aria-label]="'Share ' + title()" (click)="share()">
+  <app-icon name="share" />
   Share
 </button>
 @if (status() === 'copied') {
-  <span class="muted" role="status">Link copied</span>
+  <span class="copied" role="status"><app-icon name="check" /> Link copied</span>
 }
 @if (status() === 'manual') {
   <label class="manual">

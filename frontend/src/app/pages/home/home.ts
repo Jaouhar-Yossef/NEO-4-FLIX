@@ -8,6 +8,7 @@ import { MovieApi } from '../../core/movie/movie.api';
 import { MoviePage } from '../../core/movie/movie.models';
 import { problemMessage } from '../../core/problem-detail';
 import { MovieCard } from '../../shared/movie-card/movie-card';
+import { ShareButton } from '../../shared/share-button/share-button';
 
 const PAGE_SIZE = 20;
 // The backend returns 500 on huge page numbers (skip = page * size overflows).
@@ -38,7 +39,7 @@ function readFilters(params: ParamMap): Filters {
 }
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, MovieCard],
+  imports: [ReactiveFormsModule, RouterLink, MovieCard, ShareButton],
   selector: 'app-home',
   styleUrl: './home.css',
   templateUrl: './home.html',

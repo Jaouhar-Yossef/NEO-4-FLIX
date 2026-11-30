@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 
+import { Icon } from '../icon/icon';
+
 /** How long "Link copied" stays visible. */
 const COPIED_MS = 3000;
 
@@ -9,6 +11,7 @@ const COPIED_MS = 3000;
  * endpoints are not used). Order: native share sheet, then clipboard, then the link shown as text.
  */
 @Component({
+  imports: [Icon],
   selector: 'app-share-button',
   styleUrl: './share-button.css',
   templateUrl: './share-button.html',

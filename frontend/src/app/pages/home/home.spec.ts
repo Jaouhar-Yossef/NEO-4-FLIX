@@ -81,6 +81,16 @@ describe('Home', () => {
     expect(cards[1].textContent).toContain('Not rated');
   });
 
+  it('has a Share button with an icon on each card, outside the card link', async () => {
+    await open('/', moviePage(0));
+
+    const shares = [...el().querySelectorAll<HTMLButtonElement>('.card-actions button.share')];
+    expect(shares.length).toBe(2);
+    expect(shares[0].getAttribute('aria-label')).toBe('Share The Matrix');
+    expect(shares[0].querySelector('app-icon svg')).not.toBeNull();
+    expect(el().querySelector('a.card button')).toBeNull();
+  });
+
   it('passes the current page to the details link, so its back link can return here', async () => {
     await open('/?page=2', moviePage(1));
 
