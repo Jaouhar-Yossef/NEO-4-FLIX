@@ -25,6 +25,12 @@
               }
             </span>
           </div>
+          <button type="button" class="remove" [disabled]="removingId() !== null" (click)="remove(r.movie.id)">
+            {{ removingId() === r.movie.id ? 'Removing…' : 'Remove' }}
+          </button>
+          @if (rowError()?.movieId === r.movie.id) {
+            <span class="error" role="alert">{{ rowError()?.message }}</span>
+          }
         </li>
       }
     </ul>
