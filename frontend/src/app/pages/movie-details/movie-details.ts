@@ -6,13 +6,16 @@ import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap, tap } from 'rxjs';
 
 import { MovieApi } from '../../core/movie/movie.api';
+import { WatchlistApi } from '../../core/movie/watchlist.api';
 // Aliased: the component class is already called MovieDetails (used by the route).
 import { MovieDetails as Movie } from '../../core/movie/movie.models';
 import { problemMessage } from '../../core/problem-detail';
 import { RatingApi } from '../../core/rating/rating.api';
+import { Icon } from '../../shared/icon/icon';
+import { ShareButton } from '../../shared/share-button/share-button';
 
 @Component({
-  imports: [RouterLink, DecimalPipe],
+  imports: [RouterLink, DecimalPipe, Icon, ShareButton],
   selector: 'app-movie-details',
   styleUrl: './movie-details.css',
   templateUrl: './movie-details.html',
@@ -20,6 +23,7 @@ import { RatingApi } from '../../core/rating/rating.api';
 export class MovieDetails {
   private readonly movieApi = inject(MovieApi);
   private readonly ratingApi = inject(RatingApi);
+  private readonly watchlistApi = inject(WatchlistApi);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Route param :id. */
@@ -37,6 +41,8 @@ export class MovieDetails {
   protected readonly error = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
+  protected readonly watchlistSaving = signal(false);
+  protected readonly watchlistError = signal<string | null>(null);
 
   /** Only a valid page above 1 goes back into the link; page 1 is the bare home URL. */
   protected readonly backPage = computed(() => {
@@ -60,6 +66,7 @@ export class MovieDetails {
           this.notFound.set(false);
           this.error.set(null);
           this.saveError.set(null);
+          this.watchlistError.set(null);
         }),
         switchMap((id) =>
           this.movieApi.getById(id).pipe(
@@ -121,5 +128,32 @@ export class MovieDetails {
           this.saving.set(false);
         },
       });
+  }
+
+  protected toggleWatchlist(): void {
+    const movie = this.movie();
+    // Locked while saving: no parallel POST/DELETE for the same movie.
+    if (!movie || this.watchlistSaving()) return;
+    this.watchlistSaving.set(true);
+    this.watchlistError.set(null);
+
+    const adding = !movie.inWatchlist;
+    const save = adding ? this.watchlistApi.add(movie.id) : this.watchlistApi.remove(movie.id);
+
+    save.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      // Only changed after the 204: POST/DELETE are idempotent, so 204 means the server now
+      // has (or no longer has) the WATCHLIST relationship. Never changed before the answer.
+      next: () => {
+        this.movie.update((m) => m && { ...m, inWatchlist: adding });
+        this.watchlistSaving.set(false);
+      },
+      error: (err) => {
+        const fallback = adding
+          ? 'Could not add to your watchlist. Try again.'
+          : 'Could not remove from your watchlist. Try again.';
+        this.watchlistError.set(problemMessage(err, fallback));
+        this.watchlistSaving.set(false);
+      },
+    });
   }
 }

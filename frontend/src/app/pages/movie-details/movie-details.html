@@ -27,6 +27,29 @@
       }
     </p>
 
+    <div class="watchlist">
+      <button
+        type="button"
+        [class.on]="m.inWatchlist"
+        [attr.aria-pressed]="m.inWatchlist"
+        [disabled]="watchlistSaving()"
+        (click)="toggleWatchlist()"
+      >
+        <app-icon [name]="m.inWatchlist ? 'bookmark-filled' : 'bookmark'" />
+        {{ m.inWatchlist ? 'In watchlist ✓ (remove)' : 'Add to watchlist' }}
+      </button>
+      @if (watchlistSaving()) {
+        <span class="muted">Saving…</span>
+      }
+      @if (watchlistError()) {
+        <span class="error" role="alert">{{ watchlistError() }}</span>
+      }
+    </div>
+
+    <div class="share">
+      <app-share-button [movieId]="m.id" [title]="m.title" />
+    </div>
+
     <section class="my-rating">
       <h2>Your rating</h2>
       <div class="stars" role="group" aria-label="Rate this movie from 1 to 5">

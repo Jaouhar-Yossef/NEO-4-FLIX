@@ -1,0 +1,39 @@
+/* The host is the card box, so the actions row sits inside it, under the link. */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--color-surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+:host(:hover), :host(:focus-within) { border-color: var(--color-accent); }
+
+.card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+}
+.card:focus-visible { outline: 2px solid var(--color-accent); border-radius: var(--radius); }
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0 1rem 0.75rem;
+}
+/* No projected buttons (home): no empty row. */
+.card-actions:empty { display: none; }
+
+.title { font-weight: 600; }
+.muted { color: var(--color-muted); }
+.star { color: var(--color-accent); }
+
+/* Mobile: tighter padding, like the grid around it */
+@media (max-width: 640px) {
+  .card { padding: 0.5rem 0.75rem; }
+  .card-actions { padding: 0 0.75rem 0.5rem; }
+}

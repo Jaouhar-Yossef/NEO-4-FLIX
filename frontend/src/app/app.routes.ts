@@ -34,11 +34,6 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/watchlist/watchlist').then((m) => m.Watchlist),
       },
       {
-        path: 'shared-with-me',
-        loadComponent: () =>
-          import('./pages/shared-with-me/shared-with-me').then((m) => m.SharedWithMe),
-      },
-      {
         path: 'account',
         loadComponent: () => import('./pages/account/account').then((m) => m.Account),
       },

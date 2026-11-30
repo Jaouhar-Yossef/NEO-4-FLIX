@@ -1,0 +1,27 @@
+.grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+.link:disabled { color: var(--color-muted); cursor: wait; }
+
+.empty a { color: var(--color-accent); }
+.error { color: #b00020; }
+
+/* Mobile: two narrower columns, like the home page */
+@media (max-width: 640px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+}
