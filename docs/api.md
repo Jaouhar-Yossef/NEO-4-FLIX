@@ -346,17 +346,22 @@ Validation:
 - `releaseYear` is required and must be between 1888 and 2100.
 - `genres` must not be empty and must not contain blank values.
 
-Returns the created movie.
+Genre names are trimmed; a name that does not exist yet creates a new `Genre`.
+
+Returns `200 OK` with the created movie (`genres` as `{ id, name }` objects).
 
 ### PUT `/api/movies/{id}`
 
 Updates a movie. Requires the `ADMIN` role.
 
 Uses the same request body and validation rules as movie creation.
+Returns `200 OK` with the updated movie; `404` ProblemDetail for an unknown id.
 
 ### DELETE `/api/movies/{id}`
 
 Deletes a movie. Requires the `ADMIN` role.
+Returns `200 OK` with an empty body; `404` ProblemDetail for an unknown id.
+Its ratings and watchlist relationships are deleted with it.
 
 ## 6. Rating API
 

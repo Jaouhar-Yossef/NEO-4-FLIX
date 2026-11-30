@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { API_BASE } from '../api';
-import { MovieDetails, MoviePage, MovieQuery } from './movie.models';
+import { MovieDetails, MoviePage, MovieQuery, MovieRequest, SavedMovie } from './movie.models';
 
 /** docs/api.md §5: movie search, paged (sorted by title by default). */
 @Injectable({ providedIn: 'root' })
@@ -34,5 +34,20 @@ export class MovieApi {
   /** 404 ProblemDetail for an unknown id. The id is encoded: it can come from a shared link. */
   getById(id: string): Observable<MovieDetails> {
     return this.http.get<MovieDetails>(`${this.base}/${encodeURIComponent(id)}`);
+  }
+
+  /** ADMIN only (the gateway answers 403 to others). */
+  create(body: MovieRequest): Observable<SavedMovie> {
+    return this.http.post<SavedMovie>(this.base, body);
+  }
+
+  /** ADMIN only; 404 ProblemDetail for an unknown id. */
+  update(id: string, body: MovieRequest): Observable<SavedMovie> {
+    return this.http.put<SavedMovie>(`${this.base}/${encodeURIComponent(id)}`, body);
+  }
+
+  /** ADMIN only; 200 with an empty body. Also removes the movie's ratings and watchlist links. */
+  remove(id: string): Observable<unknown> {
+    return this.http.delete(`${this.base}/${encodeURIComponent(id)}`);
   }
 }
