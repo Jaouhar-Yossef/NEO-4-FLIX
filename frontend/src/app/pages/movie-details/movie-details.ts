@@ -2,9 +2,10 @@ import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, of, switchMap, tap } from 'rxjs';
 
+import { TokenService } from '../../core/auth/token.service';
 import { MovieApi } from '../../core/movie/movie.api';
 import { WatchlistApi } from '../../core/movie/watchlist.api';
 // Aliased: the component class is already called MovieDetails (used by the route).
@@ -25,6 +26,8 @@ export class MovieDetails {
   private readonly ratingApi = inject(RatingApi);
   private readonly watchlistApi = inject(WatchlistApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  protected readonly tokens = inject(TokenService);
 
   /** Route param :id. */
   readonly id = input.required<string>();
@@ -43,6 +46,10 @@ export class MovieDetails {
   protected readonly saveError = signal<string | null>(null);
   protected readonly watchlistSaving = signal(false);
   protected readonly watchlistError = signal<string | null>(null);
+  /** Admin delete: the first click asks for confirmation in the page (no confirm(), CSP-safe). */
+  protected readonly confirmingDelete = signal(false);
+  protected readonly deleting = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
 
   /** Only a valid page above 1 goes back into the link; page 1 is the bare home URL. */
   protected readonly backPage = computed(() => {
@@ -67,6 +74,8 @@ export class MovieDetails {
           this.error.set(null);
           this.saveError.set(null);
           this.watchlistError.set(null);
+          this.confirmingDelete.set(false);
+          this.deleteError.set(null);
         }),
         switchMap((id) =>
           this.movieApi.getById(id).pipe(
@@ -155,5 +164,24 @@ export class MovieDetails {
         this.watchlistSaving.set(false);
       },
     });
+  }
+
+  protected deleteMovie(): void {
+    const movie = this.movie();
+    // Locked while deleting: no second DELETE.
+    if (!movie || this.deleting()) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
+
+    this.movieApi
+      .remove(movie.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.router.navigate(['/']),
+        error: (err) => {
+          this.deleteError.set(problemMessage(err, 'Could not delete the movie. Try again.'));
+          this.deleting.set(false);
+        },
+      });
   }
 }

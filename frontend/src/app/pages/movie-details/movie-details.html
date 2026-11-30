@@ -50,6 +50,25 @@
       <app-share-button [movieId]="m.id" [title]="m.title" />
     </div>
 
+    <!-- UI only: the gateway answers 403 to non-admin movie writes. -->
+    @if (tokens.isAdmin()) {
+      <div class="admin">
+        <a class="edit" [routerLink]="['/admin/movies', m.id, 'edit']">Edit</a>
+        @if (confirmingDelete()) {
+          <span>Delete this movie?</span>
+          <button type="button" class="danger" [disabled]="deleting()" (click)="deleteMovie()">
+            {{ deleting() ? 'Deleting…' : 'Yes, delete' }}
+          </button>
+          <button type="button" [disabled]="deleting()" (click)="confirmingDelete.set(false)">Cancel</button>
+        } @else {
+          <button type="button" class="danger" (click)="confirmingDelete.set(true)">Delete</button>
+        }
+        @if (deleteError()) {
+          <span class="error" role="alert">{{ deleteError() }}</span>
+        }
+      </div>
+    }
+
     <section class="my-rating">
       <h2>Your rating</h2>
       <div class="stars" role="group" aria-label="Rate this movie from 1 to 5">
