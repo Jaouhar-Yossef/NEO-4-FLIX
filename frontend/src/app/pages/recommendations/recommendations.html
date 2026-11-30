@@ -53,7 +53,9 @@
     <ul class="grid">
       @for (m of r.content; track m.id) {
         <li>
-          <app-movie-card [movie]="m" />
+          <app-movie-card [movie]="m">
+            <app-share-button [movieId]="m.id" [title]="m.title" />
+          </app-movie-card>
         </li>
       }
     </ul>

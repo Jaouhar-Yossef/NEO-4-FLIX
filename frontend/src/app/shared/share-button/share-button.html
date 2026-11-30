@@ -1,0 +1,12 @@
+<button type="button" class="share" [disabled]="busy()" [attr.aria-label]="'Share ' + title()" (click)="share()">
+  Share
+</button>
+@if (status() === 'copied') {
+  <span class="muted" role="status">Link copied</span>
+}
+@if (status() === 'manual') {
+  <label class="manual">
+    Copy this link:
+    <input type="text" readonly [value]="url()" />
+  </label>
+}

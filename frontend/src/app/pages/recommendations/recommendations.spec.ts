@@ -115,6 +115,14 @@ describe('Recommendations', () => {
     expect(el().querySelector('.notice')).toBeNull();
   });
 
+  it('has a Share button on each card, outside the card link', async () => {
+    await open('/recommendations', recommendationPage());
+
+    const shares = [...el().querySelectorAll<HTMLButtonElement>('.card-actions button.share')];
+    expect(shares.map((b) => b.getAttribute('aria-label'))).toEqual(['Share Interstellar', expect.any(String)]);
+    expect(el().querySelector('a.card button')).toBeNull();
+  });
+
   it('reads the filters and the 1-based page from the URL', async () => {
     const params = await open(
       '/recommendations?genre=Drama&year=2014&page=2',

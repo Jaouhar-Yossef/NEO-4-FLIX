@@ -9,6 +9,7 @@ import { problemMessage } from '../../core/problem-detail';
 import { RecommendationApi } from '../../core/recommendation/recommendation.api';
 import { RecommendationPage } from '../../core/recommendation/recommendation.models';
 import { MovieCard } from '../../shared/movie-card/movie-card';
+import { ShareButton } from '../../shared/share-button/share-button';
 
 const PAGE_SIZE = 20;
 // Same cap as the home page: keeps page * size far from an int overflow in the backend.
@@ -39,7 +40,7 @@ function readFilters(params: ParamMap): Filters {
 }
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, MovieCard],
+  imports: [ReactiveFormsModule, RouterLink, MovieCard, ShareButton],
   selector: 'app-recommendations',
   styleUrl: './recommendations.css',
   templateUrl: './recommendations.html',

@@ -44,6 +44,8 @@ h2 { margin: 1.5rem 0 0.5rem; font-size: 1.1rem; }
 .watchlist button.on { color: var(--color-accent); background: none; }
 .watchlist button:disabled { cursor: wait; opacity: 0.6; }
 
+.share { margin-top: 0.75rem; }
+
 /* Mobile: less padding, bigger stars for touch */
 @media (max-width: 640px) {
   .details { padding: 1rem; }

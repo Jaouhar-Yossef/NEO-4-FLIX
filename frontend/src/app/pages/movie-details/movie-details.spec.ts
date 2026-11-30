@@ -74,6 +74,7 @@ describe('MovieDetails', () => {
     expect(text).toContain('You rated it 4/5.');
     expect(stars()[3].getAttribute('aria-pressed')).toBe('true');
     expect(stars().filter((b) => b.classList.contains('on')).length).toBe(4);
+    expect(el().querySelector('button.share')?.getAttribute('aria-label')).toBe('Share The Matrix');
   });
 
   it('shows "Not rated yet" for a movie without ratings', async () => {
