@@ -20,6 +20,18 @@ export interface MoviePage {
   totalElements: number;
 }
 
+/** POST/PUT /api/movies body (ADMIN). Genre names not in the database are created by the backend. */
+export interface MovieRequest {
+  title: string;
+  releaseYear: number;
+  genres: string[];
+}
+
+/** POST/PUT response: the movie entity. Only id is used; its genres are objects, not names. */
+export interface SavedMovie {
+  id: string;
+}
+
 /** title: contains, any case. genre: exact name, any case. year: exact release year. */
 export interface MovieQuery {
   title?: string;

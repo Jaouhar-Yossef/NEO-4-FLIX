@@ -129,4 +129,52 @@ describe('MovieApi', () => {
 
     expect(status).toBe(400);
   });
+
+  const BODY = { title: 'New Movie', releaseYear: 2024, genres: ['Drama'] };
+
+  it('create POSTs the body and returns the saved movie', () => {
+    let id = '';
+    api.create(BODY).subscribe((m) => (id = m.id));
+
+    const req = backend.expectOne('/api/movies');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(BODY);
+    req.flush({ id: 'movie-new', ...BODY, genres: [{ id: 'g1', name: 'Drama' }] });
+
+    expect(id).toBe('movie-new');
+  });
+
+  it('update PUTs the body to the encoded id', () => {
+    let id = '';
+    api.update('movie 1', BODY).subscribe((m) => (id = m.id));
+
+    const req = backend.expectOne('/api/movies/movie%201');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(BODY);
+    req.flush({ id: 'movie 1', ...BODY, genres: [] });
+
+    expect(id).toBe('movie 1');
+  });
+
+  it('remove DELETEs the encoded id and completes on an empty 200', () => {
+    let done = false;
+    api.remove('movie 1').subscribe({ complete: () => (done = true) });
+
+    const req = backend.expectOne('/api/movies/movie%201');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null);
+
+    expect(done).toBe(true);
+  });
+
+  it('create passes the gateway 403 through', () => {
+    let status = 0;
+    api.create(BODY).subscribe({ error: (err) => (status = err.status) });
+
+    backend
+      .expectOne('/api/movies')
+      .flush({ status: 403, detail: 'admin role required' }, { status: 403, statusText: 'Forbidden' });
+
+    expect(status).toBe(403);
+  });
 });

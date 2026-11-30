@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './core/auth/admin.guard';
 import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
@@ -41,6 +42,18 @@ export const routes: Routes = [
         path: 'account/2fa',
         loadComponent: () =>
           import('./pages/two-factor-setup/two-factor-setup').then((m) => m.TwoFactorSetup),
+      },
+
+      // Admin only (UI check; the gateway enforces ADMIN on movie writes)
+      {
+        path: 'admin/movies/new',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./pages/movie-form/movie-form').then((m) => m.MovieForm),
+      },
+      {
+        path: 'admin/movies/:id/edit',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./pages/movie-form/movie-form').then((m) => m.MovieForm),
       },
     ],
   },

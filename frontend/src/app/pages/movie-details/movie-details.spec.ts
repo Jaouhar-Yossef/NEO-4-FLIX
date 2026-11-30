@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { TokenService } from '../../core/auth/token.service';
 import { MovieDetails as Movie } from '../../core/movie/movie.models';
 import { MovieDetails } from './movie-details';
 
@@ -33,7 +34,14 @@ describe('MovieDetails', () => {
     TestBed.configureTestingModule({
       providers: [
         // Same input binding as app.config.ts: :id and ?page= reach the inputs.
-        provideRouter([{ path: 'movies/:id', component: MovieDetails }], withComponentInputBinding()),
+        // '' is the target of the redirect after an admin delete.
+        provideRouter(
+          [
+            { path: 'movies/:id', component: MovieDetails },
+            { path: '', children: [] },
+          ],
+          withComponentInputBinding(),
+        ),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -286,6 +294,77 @@ describe('MovieDetails', () => {
         'Could not remove from your watchlist. Try again.',
       );
       expect(button().textContent?.trim()).toBe('In watchlist ✓ (remove)');
+    });
+  });
+  describe('admin controls', () => {
+    function fakeJwt(role: string): string {
+      const payload = btoa(JSON.stringify({ sub: 'u1', role, exp: Math.floor(Date.now() / 1000) + 3600 }));
+      return `x.${payload}.y`;
+    }
+    const adminBox = () => el().querySelector('.admin');
+    const adminButton = (label: string) =>
+      [...el().querySelectorAll<HTMLButtonElement>('.admin button')].find((b) => b.textContent?.trim() === label)!;
+
+    it('are hidden for a USER', async () => {
+      TestBed.inject(TokenService).set(fakeJwt('USER'));
+      await open('/movies/movie-001', MOVIE);
+
+      expect(adminBox()).toBeNull();
+      expect(el().querySelector('a[href*="/admin/"]')).toBeNull();
+    });
+
+    it('show an Edit link for an ADMIN', async () => {
+      TestBed.inject(TokenService).set(fakeJwt('ADMIN'));
+      await open('/movies/movie-001', MOVIE);
+
+      expect(el().querySelector('.admin a.edit')?.getAttribute('href')).toBe('/admin/movies/movie-001/edit');
+    });
+
+    it('delete asks first, then DELETEs and goes home', async () => {
+      TestBed.inject(TokenService).set(fakeJwt('ADMIN'));
+      await open('/movies/movie-001', MOVIE);
+
+      adminButton('Delete').click();
+      await harness.fixture.whenStable();
+      backend.expectNone('/api/movies/movie-001'); // nothing sent before confirming
+      expect(el().textContent).toContain('Delete this movie?');
+
+      adminButton('Yes, delete').click();
+      await harness.fixture.whenStable();
+      const req = backend.expectOne('/api/movies/movie-001');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null);
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('cancel hides the confirmation without deleting', async () => {
+      TestBed.inject(TokenService).set(fakeJwt('ADMIN'));
+      await open('/movies/movie-001', MOVIE);
+
+      adminButton('Delete').click();
+      await harness.fixture.whenStable();
+      adminButton('Cancel').click();
+      await harness.fixture.whenStable();
+
+      expect(el().textContent).not.toContain('Delete this movie?');
+    });
+
+    it('a failed delete shows the error and stays on the page', async () => {
+      TestBed.inject(TokenService).set(fakeJwt('ADMIN'));
+      await open('/movies/movie-001', MOVIE);
+
+      adminButton('Delete').click();
+      await harness.fixture.whenStable();
+      adminButton('Yes, delete').click();
+      backend
+        .expectOne('/api/movies/movie-001')
+        .flush({ status: 403, detail: 'admin role required' }, { status: 403, statusText: 'Forbidden' });
+      await harness.fixture.whenStable();
+
+      expect(el().querySelector('.admin [role="alert"]')?.textContent).toContain('admin role required');
+      expect(TestBed.inject(Router).url).toBe('/movies/movie-001');
     });
   });
 });
