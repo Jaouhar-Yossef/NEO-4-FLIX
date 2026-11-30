@@ -21,13 +21,23 @@ export class TokenService {
   }
 
   isLoggedIn(): boolean {
+    const payload = this.payload();
+    return typeof payload?.exp === 'number' && payload.exp * 1000 > Date.now();
+  }
+
+  /** UI only (show admin links, guard admin pages). The gateway checks the signed role on every write. */
+  isAdmin(): boolean {
+    return this.isLoggedIn() && this.payload()?.role === 'ADMIN';
+  }
+
+  /** Decoded JWT payload, not verified (the browser has no key); null if missing or malformed. */
+  private payload(): { exp?: unknown; role?: unknown } | null {
     const token = this.token();
-    if (!token) return false;
+    if (!token) return null;
     try {
-      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-      return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now();
+      return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
     } catch {
-      return false;
+      return null;
     }
   }
 }
