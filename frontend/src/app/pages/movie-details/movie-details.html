@@ -92,6 +92,11 @@
           You haven't rated this movie yet.
         }
       </p>
+      @if (m.myRating !== null) {
+        <button type="button" class="remove-rating" [disabled]="saving()" (click)="removeRating()">
+          Remove my rating
+        </button>
+      }
       @if (saveError()) {
         <p class="error" role="alert">{{ saveError() }}</p>
       }

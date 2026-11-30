@@ -65,4 +65,29 @@ describe('RatingApi', () => {
 
     expect(status).toBe(409);
   });
+
+  it('remove deletes the rating on the encoded movie id', () => {
+    let done = false;
+    api.remove('movie 001/x').subscribe(() => (done = true));
+
+    const req = backend.expectOne('/api/ratings/movie%20001%2Fx');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(done).toBe(true);
+  });
+
+  it('remove passes a 404 through when there is no rating', () => {
+    let status = 0;
+    api.remove('movie-001').subscribe({ error: (err) => (status = err.status) });
+
+    backend
+      .expectOne('/api/ratings/movie-001')
+      .flush(
+        { status: 404, error: '404 NOT_FOUND', message: 'Rating not found' },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+    expect(status).toBe(404);
+  });
 });

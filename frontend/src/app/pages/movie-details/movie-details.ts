@@ -139,6 +139,42 @@ export class MovieDetails {
       });
   }
 
+  protected removeRating(): void {
+    const movie = this.movie();
+    // Shares the saving lock with rate(): no star click and no second DELETE during a remove.
+    if (!movie || this.saving() || movie.myRating === null) return;
+    this.saving.set(true);
+    this.saveError.set(null);
+
+    this.ratingApi
+      .remove(movie.id)
+      .pipe(
+        // Cleared after the 204, so the next star click sends POST even if the refresh fails.
+        tap(() => this.movie.update((m) => m && { ...m, myRating: null })),
+        // Average and count come from the server; never computed in the browser.
+        switchMap(() =>
+          this.movieApi.getById(movie.id).pipe(
+            catchError(() => {
+              this.saveError.set('Rating removed, but the average could not be refreshed.');
+              return of(null);
+            }),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (fresh) => {
+          if (fresh) this.movie.set(fresh);
+          this.saving.set(false);
+        },
+        error: (err) => {
+          // A 404 (already removed elsewhere) gets the same message: simplest, rare case.
+          this.saveError.set(problemMessage(err, 'Could not remove your rating. Try again.'));
+          this.saving.set(false);
+        },
+      });
+  }
+
   protected toggleWatchlist(): void {
     const movie = this.movie();
     // Locked while saving: no parallel POST/DELETE for the same movie.
