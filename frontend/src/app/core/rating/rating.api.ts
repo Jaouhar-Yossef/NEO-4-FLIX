@@ -21,4 +21,9 @@ export class RatingApi {
   update(movieId: string, rating: number): Observable<Rating> {
     return this.http.put<Rating>(`${this.base}/${encodeURIComponent(movieId)}`, { rating });
   }
+
+  /** 204 when removed; 404 if there is no rating (not idempotent, unlike the watchlist). */
+  remove(movieId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${encodeURIComponent(movieId)}`);
+  }
 }
