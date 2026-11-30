@@ -222,6 +222,56 @@ describe('MovieDetails', () => {
     expect(backend.expectOne('/api/ratings/movie-001').request.method).toBe('PUT');
   });
 
+  describe('remove my rating', () => {
+    const removeButton = () => el().querySelector<HTMLButtonElement>('.remove-rating');
+
+    it('is hidden when the user has not rated the movie', async () => {
+      await open('/movies/movie-001', MOVIE);
+
+      expect(removeButton()).toBeNull();
+    });
+
+    it('DELETEs, locks the stars, then shows the average from the server', async () => {
+      await open('/movies/movie-001', { ...MOVIE, myRating: 4 });
+
+      removeButton()!.click();
+      await harness.fixture.whenStable();
+      expect(removeButton()!.disabled).toBe(true);
+      expect(stars().every((b) => b.disabled)).toBe(true);
+
+      const req = backend.expectOne({ method: 'DELETE', url: '/api/ratings/movie-001' });
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await refresh({ ...MOVIE, myRating: null, averageRating: 4.5, ratingCount: 2 });
+
+      expect(el().textContent).toContain("You haven't rated this movie yet.");
+      expect(el().textContent).toContain('4.5');
+      expect(el().textContent).toContain('2 ratings');
+      expect(stars().some((b) => b.classList.contains('on'))).toBe(false);
+      expect(removeButton()).toBeNull();
+    });
+
+    it('shows the error next to the stars and keeps the rating', async () => {
+      await open('/movies/movie-001', { ...MOVIE, myRating: 4 });
+
+      removeButton()!.click();
+      // rating-service error body is not ProblemDetail, so the fallback message is shown.
+      backend
+        .expectOne({ method: 'DELETE', url: '/api/ratings/movie-001' })
+        .flush(
+          { status: 404, error: '404 NOT_FOUND', message: 'Rating not found' },
+          { status: 404, statusText: 'Not Found' },
+        );
+      await harness.fixture.whenStable();
+
+      expect(el().querySelector('.my-rating [role="alert"]')?.textContent).toContain(
+        'Could not remove your rating. Try again.',
+      );
+      expect(el().textContent).toContain('You rated it 4/5.');
+      expect(removeButton()!.disabled).toBe(false);
+      expect(stars().every((b) => !b.disabled)).toBe(true);
+    });
+  });
+
   describe('watchlist button', () => {
     const button = () => el().querySelector<HTMLButtonElement>('.watchlist button')!;
 

@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -32,8 +32,10 @@ describe('MyRatings', () => {
 
   afterEach(() => backend.verify());
 
+  let fixture: ComponentFixture<MyRatings>;
+
   async function render(flush: (req: ReturnType<HttpTestingController['expectOne']>) => void) {
-    const fixture = TestBed.createComponent(MyRatings);
+    fixture = TestBed.createComponent(MyRatings);
     flush(backend.expectOne({ method: 'GET', url: '/api/users/me/ratings' }));
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
@@ -68,5 +70,54 @@ describe('MyRatings', () => {
     );
 
     expect(el.querySelector('[role="alert"]')!.textContent).toContain('unexpected error');
+  });
+
+  describe('remove', () => {
+    const DUNE: MyRating = {
+      ...MATRIX,
+      movie: { ...MATRIX.movie, id: 'movie-002', title: 'Dune' },
+      score: 3,
+    };
+    const rows = (el: HTMLElement) => [...el.querySelectorAll('.ratings li')];
+    const removeButtons = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>('button.remove')];
+
+    it('DELETEs the rating and drops only that row after the 204', async () => {
+      const el = await render((req) => req.flush([MATRIX, DUNE]));
+
+      removeButtons(el)[0].click();
+      await fixture.whenStable();
+      expect(removeButtons(el).every((b) => b.disabled)).toBe(true);
+
+      backend
+        .expectOne({ method: 'DELETE', url: '/api/ratings/movie-001' })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+
+      expect(rows(el).length).toBe(1);
+      expect(el.textContent).not.toContain('The Matrix');
+      expect(el.textContent).toContain('Dune');
+      expect(removeButtons(el)[0].disabled).toBe(false);
+    });
+
+    it('shows the error on that row only and keeps the row', async () => {
+      const el = await render((req) => req.flush([MATRIX, DUNE]));
+
+      removeButtons(el)[1].click();
+      // rating-service error body is not ProblemDetail, so the fallback message is shown.
+      backend
+        .expectOne({ method: 'DELETE', url: '/api/ratings/movie-002' })
+        .flush(
+          { status: 500, error: 'Internal Server Error', message: 'An unexpected error occurred' },
+          { status: 500, statusText: 'Internal Server Error' },
+        );
+      await fixture.whenStable();
+
+      expect(rows(el).length).toBe(2);
+      expect(rows(el)[0].querySelector('[role="alert"]')).toBeNull();
+      expect(rows(el)[1].querySelector('[role="alert"]')!.textContent).toContain(
+        'Could not remove your rating. Try again.',
+      );
+      expect(removeButtons(el).every((b) => !b.disabled)).toBe(true);
+    });
   });
 });
