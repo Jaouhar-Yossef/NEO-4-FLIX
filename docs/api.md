@@ -449,7 +449,7 @@ Response structure:
       "genres": ["Drama"],
       "averageRating": 4.5,
       "ratingCount": 12,
-      "relevanceScore": 0.87,
+      "relevanceScore": 8.42,
       "similarUsersCount": 5
     }
   ],
@@ -461,8 +461,25 @@ Response structure:
 }
 ```
 
-Recommendations are personalized when the user has rating history.
-Otherwise, the service can return popular recommendations.
+> `relevanceScore` is an illustrative cumulative score and is not limited to the 1–5 rating scale.
+
+Recommendation behavior:
+
+- **Personalized recommendations:** When the user has rating history and suitable similar users and candidate movies are found, recommendations are ranked using a cumulative similarity-weighted rating score:
+
+  `relevanceScore = Σ(adjustedSimilarity × candidateRating)`
+
+  Each supporting user's contribution is based on their adjusted similarity to the current user and their rating of the candidate movie. Movies supported by more similar users can accumulate higher scores.
+
+- `averageRating` is the average rating from all users who rated the movie. It is provided as a display metric and is separate from `relevanceScore`.
+
+- `similarUsersCount` indicates the number of distinct users supporting the recommendation.
+
+- **Popular fallback:** If the user has no rating history, or personalized recommendations produce no candidates, the service returns popular recommendations and sets `personalized` to `false`.
+
+- Popular fallback recommendations exclude movies already rated by the authenticated user.
+
+- Genre, year, and pagination filters are applied to both personalized and popular recommendations.
 
 ## 8. Friends API
 

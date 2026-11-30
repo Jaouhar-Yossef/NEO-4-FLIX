@@ -60,15 +60,18 @@ class RecommendationServiceTest {
                                 "user-1", "Drama", 2020, 10, 10);
 
                 verify(recommendationRepository, never()).findPopular(
-                                anyString(), anyInt(), anyInt(), anyInt());
+                                anyString(), anyString(), anyInt(), anyInt(), anyInt());
         }
 
         @Test
         void returnsPopularRecommendationsWhenUserHasNoRatings() {
                 when(recommendationRepository.userExists("user-1")).thenReturn(true);
                 when(recommendationRepository.hasRatings("user-1")).thenReturn(false);
-                when(recommendationRepository.countPopular("", -1)).thenReturn(3L);
-                when(recommendationRepository.findPopular("", -1, 0, 20))
+
+                when(recommendationRepository.countPopular("user-1", "", -1))
+                                .thenReturn(3L);
+
+                when(recommendationRepository.findPopular("user-1", "", -1, 0, 20))
                                 .thenReturn(List.of(movie));
 
                 RecommendationPageResponse result = recommendationService.getRecommendations(
@@ -79,18 +82,56 @@ class RecommendationServiceTest {
                 assertEquals(3L, result.totalElements());
                 assertEquals(1, result.totalPages());
 
-                verify(recommendationRepository).findPopular("", -1, 0, 20);
+                verify(recommendationRepository).findPopular(
+                                "user-1", "", -1, 0, 20);
+
                 verify(recommendationRepository, never()).getPersonalizedRecommendations(
                                 anyString(), anyString(), anyInt(), anyInt(), anyInt());
+        }
+
+        @Test
+        void fallsBackToPopularRecommendationsWhenPersonalizedResultsAreEmpty() {
+                when(recommendationRepository.userExists("user-1")).thenReturn(true);
+                when(recommendationRepository.hasRatings("user-1")).thenReturn(true);
+
+                when(recommendationRepository.getPersonalizedRecommendations(
+                                "user-1", "", -1, 0, 20))
+                                .thenReturn(new RecommendationRepository.PersonalizedResult(
+                                                List.of(), 0L));
+
+                when(recommendationRepository.countPopular("user-1", "", -1))
+                                .thenReturn(3L);
+
+                when(recommendationRepository.findPopular("user-1", "", -1, 0, 20))
+                                .thenReturn(List.of(movie));
+
+                RecommendationPageResponse result = recommendationService.getRecommendations(
+                                "user-1", null, null, 0, 20);
+
+                assertFalse(result.personalized());
+                assertEquals(List.of(movie), result.content());
+                assertEquals(3L, result.totalElements());
+                assertEquals(1, result.totalPages());
+
+                verify(recommendationRepository).getPersonalizedRecommendations(
+                                "user-1", "", -1, 0, 20);
+
+                verify(recommendationRepository).countPopular("user-1", "", -1);
+
+                verify(recommendationRepository).findPopular(
+                                "user-1", "", -1, 0, 20);
         }
 
         @Test
         void normalizesGenreAndUsesYearFilterForPopularRecommendations() {
                 when(recommendationRepository.userExists("user-1")).thenReturn(true);
                 when(recommendationRepository.hasRatings("user-1")).thenReturn(false);
-                when(recommendationRepository.countPopular("Action", 2024))
+
+                when(recommendationRepository.countPopular("user-1", "Action", 2024))
                                 .thenReturn(0L);
-                when(recommendationRepository.findPopular("Action", 2024, 0, 10))
+
+                when(recommendationRepository.findPopular(
+                                "user-1", "Action", 2024, 0, 10))
                                 .thenReturn(List.of());
 
                 RecommendationPageResponse result = recommendationService.getRecommendations(
@@ -101,22 +142,46 @@ class RecommendationServiceTest {
                 assertEquals(0L, result.totalElements());
                 assertEquals(0, result.totalPages());
 
-                verify(recommendationRepository).countPopular("Action", 2024);
-                verify(recommendationRepository).findPopular("Action", 2024, 0, 10);
+                verify(recommendationRepository).countPopular(
+                                "user-1", "Action", 2024);
+
+                verify(recommendationRepository).findPopular(
+                                "user-1", "Action", 2024, 0, 10);
         }
 
         @Test
         void calculatesTotalPagesUsingCeiling() {
                 when(recommendationRepository.userExists("user-1")).thenReturn(true);
                 when(recommendationRepository.hasRatings("user-1")).thenReturn(false);
-                when(recommendationRepository.countPopular("", -1)).thenReturn(25L);
-                when(recommendationRepository.findPopular("", -1, 0, 10))
+
+                when(recommendationRepository.countPopular("user-1", "", -1))
+                                .thenReturn(25L);
+
+                when(recommendationRepository.findPopular("user-1", "", -1, 0, 10))
                                 .thenReturn(List.of(movie));
 
                 RecommendationPageResponse result = recommendationService.getRecommendations(
                                 "user-1", null, null, 0, 10);
 
                 assertEquals(3, result.totalPages());
+        }
+
+        @Test
+        void rejectsUnknownUser() {
+                when(recommendationRepository.userExists("missing-user"))
+                                .thenReturn(false);
+
+                ResponseStatusException exception = assertThrows(
+                                ResponseStatusException.class,
+                                () -> recommendationService.getRecommendations(
+                                                "missing-user", null, null, 0, 20));
+
+                assertEquals(404, exception.getStatusCode().value());
+
+                verify(recommendationRepository, never()).hasRatings(anyString());
+
+                verify(recommendationRepository, never()).findPopular(
+                                anyString(), anyString(), anyInt(), anyInt(), anyInt());
         }
 
         @Test
@@ -198,19 +263,4 @@ class RecommendationServiceTest {
                 verifyNoInteractions(recommendationRepository);
         }
 
-        @Test
-        void rejectsUnknownUser() {
-                when(recommendationRepository.userExists("missing-user"))
-                                .thenReturn(false);
-
-                ResponseStatusException exception = assertThrows(
-                                ResponseStatusException.class,
-                                () -> recommendationService.getRecommendations(
-                                                "missing-user", null, null, 0, 20));
-
-                assertEquals(404, exception.getStatusCode().value());
-                verify(recommendationRepository, never()).hasRatings(anyString());
-                verify(recommendationRepository, never()).findPopular(
-                                anyString(), anyInt(), anyInt(), anyInt());
-        }
 }
