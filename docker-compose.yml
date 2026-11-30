@@ -138,9 +138,10 @@ services:
     ports:
       - "${FRONTEND_PORT:-4200}:80"
       - "${FRONTEND_HTTPS_PORT:-8443}:443"
+    # Folder mount: a missing certs/local/ becomes an empty folder, and the
+    # startup script then generates a self-signed cert (see frontend/10-local-cert.sh).
     volumes:
-      - ./certs/local/localhost.pem:/etc/nginx/certs/localhost.pem:ro
-      - ./certs/local/localhost-key.pem:/etc/nginx/certs/localhost-key.pem:ro
+      - ./certs/local:/etc/nginx/certs/mounted:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/healthz || exit 1"]
       interval: 10s
