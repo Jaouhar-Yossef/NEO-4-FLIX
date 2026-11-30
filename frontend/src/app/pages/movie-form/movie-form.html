@@ -1,0 +1,61 @@
+<section class="movie-form">
+  <h1>{{ id() ? 'Edit movie' : 'Add movie' }}</h1>
+
+  @if (loading()) {
+    <p>Loading…</p>
+  } @else if (loadError()) {
+    <p class="error" role="alert">{{ loadError() }}</p>
+    <p><a routerLink="/">Go to the home page</a></p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label>
+        Title
+        <input formControlName="title" maxlength="200" />
+      </label>
+      @if (form.controls.title.touched && form.controls.title.invalid) {
+        <small class="error">Enter a title (200 characters max).</small>
+      }
+
+      <label>
+        Release year
+        <input type="number" formControlName="releaseYear" min="1888" max="2100" step="1" />
+      </label>
+      @if (form.controls.releaseYear.touched && form.controls.releaseYear.invalid) {
+        <small class="error">Enter a year from 1888 to 2100.</small>
+      }
+
+      <fieldset>
+        <legend>Genres</legend>
+        @for (genre of genreOptions(); track genre) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="isChecked(genre)"
+              [disabled]="saving()"
+              (change)="toggleGenre(genre, $event)"
+            />
+            {{ genre }}
+          </label>
+        } @empty {
+          <p class="muted">No genres available.</p>
+        }
+      </fieldset>
+      @if (form.controls.genres.touched && form.controls.genres.invalid) {
+        <small class="error">Pick at least one genre.</small>
+      }
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="actions">
+        <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        @if (id(); as movieId) {
+          <a [routerLink]="['/movies', movieId]">Cancel</a>
+        } @else {
+          <a routerLink="/">Cancel</a>
+        }
+      </div>
+    </form>
+  }
+</section>
