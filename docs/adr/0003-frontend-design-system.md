@@ -225,6 +225,8 @@ The new components use signals inputs and OnPush, with the same patterns as `mov
   external API key (secret) and a CSP change for `img-src`. Too much risk before the audit.
   The generated `poster` component keeps the layout ready: if a `posterUrl` appears later,
   only `poster` changes.
+  *Update 2026-12-01: approved. Movies have an optional `posterUrl` (TMDB images, CSP
+  `img-src https://image.tmdb.org`); the generated poster stays as the fallback.*
 - **Web fonts**: blocked by the CSP from a CDN. Self-hosting adds files and gains little.
 - **The ui-ux-pro-max skill**: requested, but it is not installed in this environment. The
   direction above was done by hand against WCAG 2.2 AA.

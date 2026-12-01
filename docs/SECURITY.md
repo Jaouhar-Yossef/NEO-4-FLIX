@@ -115,7 +115,7 @@ The current Content Security Policy is:
 default-src 'self';
 script-src 'self';
 style-src 'self' 'unsafe-inline';
-img-src 'self' data: blob:;
+img-src 'self' data: blob: https://image.tmdb.org;
 font-src 'self' data:;
 connect-src 'self';
 object-src 'none';
@@ -126,6 +126,10 @@ form-action 'self'
 
 `script-src 'self'`: no inline scripts and no inline event handlers are allowed; the built
 app loads only its own script files.
+
+`img-src https://image.tmdb.org`: movie posters come from TMDB's image host, and only from
+that host (not `https:` in general). Images cannot run scripts. movie-service also accepts
+only `https://` poster URLs, and the app shows a generated poster when an image is blocked.
 
 ### Why `style-src` allows `'unsafe-inline'`
 

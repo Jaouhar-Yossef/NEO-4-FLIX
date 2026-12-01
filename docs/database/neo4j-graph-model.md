@@ -22,6 +22,8 @@ Represents a movie.
 - `id`: unique identifier
 - `title`: movie title
 - `releaseYear`: release year
+- `posterUrl`: poster image URL (`https://`), optional; written by movie-service, read by
+  recommendation-service and user-service
 
 ### Genre
 Represents a movie category.

@@ -111,7 +111,8 @@ class UserControllerTest {
 
 	@Test
 	void ratingsReturnContractShape() throws Exception {
-		MovieSummary matrix = new MovieSummary("movie-001", "The Matrix", 1999, List.of("Science Fiction"), 4.5, 2);
+		MovieSummary matrix = new MovieSummary("movie-001", "The Matrix", 1999, List.of("Science Fiction"), 4.5, 2,
+				"https://image.tmdb.org/t/p/w342/matrix.jpg");
 		when(userService.getRatings("user-1")).thenReturn(List.of(
 				new MyRatingResponse(matrix, 5, ZonedDateTime.parse("2026-11-15T10:00:00Z"))));
 		mvc.perform(get("/users/me/ratings").with(gatewayUser()))
@@ -122,6 +123,7 @@ class UserControllerTest {
 				.andExpect(jsonPath("$[0].movie.genres[0]").value("Science Fiction"))
 				.andExpect(jsonPath("$[0].movie.averageRating").value(4.5))
 				.andExpect(jsonPath("$[0].movie.ratingCount").value(2))
+				.andExpect(jsonPath("$[0].movie.posterUrl").value("https://image.tmdb.org/t/p/w342/matrix.jpg"))
 				.andExpect(jsonPath("$[0].score").value(5))
 				.andExpect(jsonPath("$[0].updatedAt").value("2026-11-15T10:00:00Z"));
 	}

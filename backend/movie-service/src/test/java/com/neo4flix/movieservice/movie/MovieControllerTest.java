@@ -121,7 +121,8 @@ class MovieControllerTest {
                                 "movie-001",
                                 "The Matrix",
                                 1999,
-                                Set.of());
+                                Set.of(),
+                                null);
 
                 when(movieService.createMovie(any())).thenReturn(movie);
 
@@ -170,6 +171,26 @@ class MovieControllerTest {
                                                 }
                                                 """))
                                 .andExpect(status().isBadRequest());
+
+                verifyNoInteractions(movieService);
+        }
+
+        @Test
+        void createMovieShouldRejectNonHttpsPosterUrl() throws Exception {
+                // http would be mixed content on the HTTPS site; javascript: must never be stored.
+                for (String posterUrl : List.of("http://image.tmdb.org/t/p/w342/a.jpg", "javascript:alert(1)")) {
+                        mockMvc.perform(post("/movies")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("""
+                                                        {
+                                                          "title": "The Matrix",
+                                                          "releaseYear": 1999,
+                                                          "genres": ["Action"],
+                                                          "posterUrl": "%s"
+                                                        }
+                                                        """.formatted(posterUrl)))
+                                        .andExpect(status().isBadRequest());
+                }
 
                 verifyNoInteractions(movieService);
         }
@@ -231,7 +252,8 @@ class MovieControllerTest {
                                 "movie-001",
                                 "Updated Matrix",
                                 2000,
-                                Set.of());
+                                Set.of(),
+                                null);
 
                 when(movieService.updateMovie(eq("movie-001"), any()))
                                 .thenReturn(movie);
@@ -317,7 +339,8 @@ class MovieControllerTest {
                                 1999,
                                 List.of("Action", "Sci-Fi"),
                                 4.8,
-                                100L);
+                                100L,
+                                null);
 
                 when(movieService.getWatchlist("user-001"))
                                 .thenReturn(List.of(movie));

@@ -1,6 +1,6 @@
 @let m = movie();
 <a class="card" [routerLink]="['/movies', m.id]" [queryParams]="queryParams()">
-  <app-poster [title]="m.title" [genres]="m.genres" />
+  <app-poster [title]="m.title" [genres]="m.genres" [posterUrl]="m.posterUrl" />
   <span class="body">
     <span class="title">{{ m.title }}</span>
     <span class="muted meta">

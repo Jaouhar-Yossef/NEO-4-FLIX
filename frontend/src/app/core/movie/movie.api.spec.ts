@@ -130,7 +130,7 @@ describe('MovieApi', () => {
     expect(status).toBe(400);
   });
 
-  const BODY = { title: 'New Movie', releaseYear: 2024, genres: ['Drama'] };
+  const BODY = { title: 'New Movie', releaseYear: 2024, genres: ['Drama'], posterUrl: null };
 
   it('create POSTs the body and returns the saved movie', () => {
     let id = '';

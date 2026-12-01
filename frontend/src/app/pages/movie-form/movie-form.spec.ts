@@ -9,6 +9,8 @@ import { MovieForm } from './movie-form';
 
 const GENRES = ['Action', 'Drama', 'Science Fiction'];
 
+const POSTER = 'https://image.tmdb.org/t/p/w342/matrix.jpg';
+
 const MOVIE: Movie = {
   id: 'movie-001',
   title: 'The Matrix',
@@ -18,6 +20,7 @@ const MOVIE: Movie = {
   ratingCount: 0,
   myRating: null,
   inWatchlist: false,
+  posterUrl: POSTER,
 };
 
 describe('MovieForm', () => {
@@ -84,7 +87,8 @@ describe('MovieForm', () => {
 
     const req = backend.expectOne('/api/movies');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ title: 'New Movie', releaseYear: 2024, genres: ['Drama'] });
+    // Empty poster field = no poster: sent as null.
+    expect(req.request.body).toEqual({ title: 'New Movie', releaseYear: 2024, genres: ['Drama'], posterUrl: null });
     expect(save().disabled).toBe(true);
 
     req.flush({ id: 'movie-new', title: 'New Movie', releaseYear: 2024, genres: [{ id: 'g', name: 'Drama' }] });
@@ -107,10 +111,45 @@ describe('MovieForm', () => {
 
     const req = backend.expectOne('/api/movies/movie-001');
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ title: 'The Matrix', releaseYear: 2000, genres: ['Science Fiction'] });
+    expect(req.request.body).toEqual({
+      title: 'The Matrix',
+      releaseYear: 2000,
+      genres: ['Science Fiction'],
+      posterUrl: POSTER,
+    });
     req.flush({ id: 'movie-001' });
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/movies/movie-001');
+  });
+
+  it('loads the poster URL on edit and sends a new one trimmed', async () => {
+    await openEdit();
+    expect(input('posterUrl').value).toBe(POSTER);
+    expect(el().querySelector('.preview img')?.getAttribute('src')).toBe(POSTER);
+
+    type('posterUrl', '  https://image.tmdb.org/t/p/w342/new.jpg  ');
+    save().click();
+    await harness.fixture.whenStable();
+
+    const req = backend.expectOne('/api/movies/movie-001');
+    expect(req.request.body.posterUrl).toBe('https://image.tmdb.org/t/p/w342/new.jpg');
+    req.flush({ id: 'movie-001' });
+  });
+
+  it('rejects a poster URL that is not https and sends nothing', async () => {
+    await openEdit();
+
+    type('posterUrl', 'http://image.tmdb.org/t/p/w342/a.jpg');
+    input('posterUrl').dispatchEvent(new Event('blur'));
+    save().click();
+    await harness.fixture.whenStable();
+
+    expect(input('posterUrl').getAttribute('aria-invalid')).toBe('true');
+    expect(input('posterUrl').getAttribute('aria-describedby')).toBe('poster-help poster-error');
+    expect(el().querySelector('#poster-error')?.textContent).toContain('https://');
+    // Preview falls back to the generated poster for an invalid URL.
+    expect(el().querySelector('.preview img')).toBeNull();
+    // backend.verify() in afterEach fails if a PUT was sent.
   });
 
   it('shows "Movie not found." for an unknown id on edit', async () => {

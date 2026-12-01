@@ -103,7 +103,16 @@ and a symbol.
 ## Admin account
 
 Everyone who registers gets the role `USER`. Creating, editing and deleting movies needs
-`ADMIN`. To make your account an admin:
+`ADMIN`.
+
+**From `.env` (recommended):** set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before
+`docker compose up`. user-service creates that account with role `ADMIN` at startup (or
+promotes an existing account with that email). The repo ships no admin password: both are
+empty in `.env.example`, which means no admin. The password must follow the password rules
+(8+ characters, upper, lower, digit, symbol); a weak one stops user-service with a clear log
+line. It is only used to create the account: changing it later in `.env` does not reset it.
+
+**By hand, for an account you registered:**
 
 1. Register in the app (or `POST /api/auth/register`).
 2. In Neo4j Browser (http://127.0.0.1:7474), run (email in lower case):
@@ -129,6 +138,22 @@ the app (or `POST /api/auth/register`), then rate movies to get recommendations.
 
 To look at the graph in Neo4j Browser, see the ready queries in
 [docs/architecture.md](docs/architecture.md).
+
+### Posters
+
+Demo movies have a `posterUrl` from [TMDB](https://www.themoviedb.org/) (images loaded from
+`https://image.tmdb.org`, allowed in the CSP `img-src`). Without internet, or for a movie
+without `posterUrl`, the app draws a generated poster instead.
+
+To refresh the poster links (needs `TMDB_API_TOKEN` in `.env`, see `.env.example`):
+
+```bash
+set -a; source ./.env; set +a
+node scripts/tmdb/fetch-posters.mjs
+```
+
+It rewrites `posterUrl` in `scripts/neo4j/03-demo-data.cypher`; commit that file. Admins can
+also set or change a poster URL (`https://` only) in the movie form.
 
 ## Settings to keep
 

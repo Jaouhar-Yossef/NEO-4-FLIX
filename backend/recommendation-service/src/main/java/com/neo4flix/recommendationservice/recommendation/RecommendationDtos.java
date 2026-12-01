@@ -15,7 +15,9 @@ public final class RecommendationDtos {
             Double averageRating,
             Long ratingCount,
             Double relevanceScore,
-            Long similarUsersCount
+            Long similarUsersCount,
+            // Poster image URL from the Movie node (written by movie-service); null = none.
+            String posterUrl
     ) {
     }
 

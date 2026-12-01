@@ -34,7 +34,8 @@ class RecommendationServiceTest {
                         4.8,
                         120L,
                         0.92,
-                        3L);
+                        3L,
+                        null);
 
         @Test
         void returnsPersonalizedRecommendationsWhenUserHasRatings() {
