@@ -31,6 +31,15 @@ describe('App', () => {
     expect(links).toEqual(['Movies', 'Recommendations', 'My ratings', 'Watchlist', 'Account']);
   });
 
+  it('credits TMDB for the posters in the footer', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const footer = (fixture.nativeElement as HTMLElement).querySelector('footer')!;
+
+    expect(footer.textContent).toContain('This product uses the TMDB API but is not endorsed or certified by TMDB.');
+    expect(footer.querySelector('a')?.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
   it('opens and closes the mobile menu with the button', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

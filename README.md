@@ -130,6 +130,22 @@ the app (or `POST /api/auth/register`), then rate movies to get recommendations.
 To look at the graph in Neo4j Browser, see the ready queries in
 [docs/architecture.md](docs/architecture.md).
 
+### Posters
+
+Demo movies have a `posterUrl` from [TMDB](https://www.themoviedb.org/) (images loaded from
+`https://image.tmdb.org`, allowed in the CSP `img-src`). Without internet, or for a movie
+without `posterUrl`, the app draws a generated poster instead.
+
+To refresh the poster links (needs `TMDB_API_TOKEN` in `.env`, see `.env.example`):
+
+```bash
+set -a; source ./.env; set +a
+node scripts/tmdb/fetch-posters.mjs
+```
+
+It rewrites `posterUrl` in `scripts/neo4j/03-demo-data.cypher`; commit that file. Admins can
+also set or change a poster URL (`https://` only) in the movie form.
+
 ## Settings to keep
 
 - `FRONTEND_HTTPS_PORT` must stay `8443`: nginx redirects HTTP to the fixed port 8443.
