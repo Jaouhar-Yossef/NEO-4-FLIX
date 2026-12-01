@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -13,10 +12,13 @@ import { MovieDetails as Movie } from '../../core/movie/movie.models';
 import { problemMessage } from '../../core/problem-detail';
 import { RatingApi } from '../../core/rating/rating.api';
 import { Icon } from '../../shared/icon/icon';
+import { Poster } from '../../shared/poster/poster';
 import { ShareButton } from '../../shared/share-button/share-button';
+import { StarRating } from '../../shared/star-rating/star-rating';
+import { State } from '../../shared/state/state';
 
 @Component({
-  imports: [RouterLink, DecimalPipe, Icon, ShareButton],
+  imports: [RouterLink, Icon, ShareButton, Poster, StarRating, State],
   selector: 'app-movie-details',
   styleUrl: './movie-details.css',
   templateUrl: './movie-details.html',
@@ -37,7 +39,6 @@ export class MovieDetails {
   readonly genre = input<string>();
   readonly year = input<string>();
 
-  protected readonly stars = [1, 2, 3, 4, 5];
   protected readonly movie = signal<Movie | null>(null);
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
