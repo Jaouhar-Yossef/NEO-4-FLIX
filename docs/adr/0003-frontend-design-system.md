@@ -180,8 +180,8 @@ Shared components (`src/app/shared/`):
 |---|---|---|
 | `movie-card` (restyled) | 2:3 poster area + title + year + average. Actions row stays outside the link, as now. | text-only card |
 | `poster` (new) | Generated poster: gradient chosen from the first genre, plus the title's initials. CSS only, no image, no API change. | nothing (no posters today) |
-| `star-rating` (new) | Interactive mode: radio group of 5 stars, arrow keys, visible label. Display mode: stars + "4.3 (12 ratings)" text. | details page buttons, `stars()` glyph text in my-ratings |
-| `filter-bar` (new) | Title search (home only) + genre + year + Apply / Clear. | copied filter form + CSS in home and recommendations |
+| `star-rating` (new) | Interactive mode: 5 toggle buttons (`aria-pressed`, label "n out of 5"). Not a radio group: native radios fire `change` on every arrow key, so arrowing from 1 to 4 would save 3 ratings. Display mode: stars + "4.3/5 (12 ratings)" text. | details page buttons, `stars()` glyph text in my-ratings |
+| `.filters` (global class, not a component) | Layout for title search (home only) + genre + year + Apply / Clear. The two forms have different fields, validators and URL handling, so a shared form component would need the `FormGroup` as input: more code than it saves. | copied filter CSS in home and recommendations |
 | `pager` (new) | Prev / "Page x of y" / Next as 44px buttons. | copied pager in home and recommendations |
 | `state` (new) | Loading skeleton, empty state (message + action link), error alert. | "Loading…" text and `.empty` paragraphs |
 | `share-button`, `icon` | Kept. Restyled. `icon` gets `star`, `menu`, `close`, `search`, `edit`, `film`. | — |
