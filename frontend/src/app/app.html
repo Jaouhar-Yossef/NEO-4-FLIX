@@ -1,23 +1,40 @@
-<header class="topbar">
+<!-- First focusable element: keyboard users can jump over the header (WCAG 2.4.1). -->
+<a class="skip-link" href="#main" (click)="skipToMain($event)">Skip to content</a>
+
+<header class="topbar" (keydown.escape)="closeMenu(true)">
   <a routerLink="/" class="brand">Neo4flix</a>
-  <nav>
+
+  <!-- Hamburger: only visible below 900px (see app.css). -->
+  <button
+    #menuButton
+    type="button"
+    class="menu-toggle"
+    aria-controls="main-nav"
+    [attr.aria-expanded]="menuOpen()"
+    (click)="menuOpen.set(!menuOpen())"
+  >
+    <app-icon [name]="menuOpen() ? 'close' : 'menu'" />
+  </button>
+
+  <nav id="main-nav" aria-label="Main" [class.open]="menuOpen()">
     @if (tokens.isLoggedIn()) {
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Movies</a>
-      <a routerLink="/recommendations" routerLinkActive="active">Recommendations</a>
-      <a routerLink="/my-ratings" routerLinkActive="active">My ratings</a>
-      <a routerLink="/watchlist" routerLinkActive="active">Watchlist</a>
+      <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Movies</a>
+      <a routerLink="/recommendations" routerLinkActive="active" ariaCurrentWhenActive="page">Recommendations</a>
+      <a routerLink="/my-ratings" routerLinkActive="active" ariaCurrentWhenActive="page">My ratings</a>
+      <a routerLink="/watchlist" routerLinkActive="active" ariaCurrentWhenActive="page">Watchlist</a>
       @if (tokens.isAdmin()) {
-        <a routerLink="/admin/movies/new" routerLinkActive="active">Add movie</a>
+        <a routerLink="/admin/movies/new" routerLinkActive="active" ariaCurrentWhenActive="page">Add movie</a>
       }
-      <a routerLink="/account" routerLinkActive="active">Account</a>
-      <button type="button" (click)="logout()">Log out</button>
+      <a routerLink="/account" routerLinkActive="active" ariaCurrentWhenActive="page">Account</a>
+      <button type="button" class="btn logout" (click)="logout()">Log out</button>
     } @else {
-      <a routerLink="/login" routerLinkActive="active">Log in</a>
-      <a routerLink="/register" routerLinkActive="active">Register</a>
+      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Log in</a>
+      <a routerLink="/register" routerLinkActive="active" ariaCurrentWhenActive="page">Register</a>
     }
   </nav>
 </header>
 
-<main class="content">
+<!-- tabindex -1: the skip link can move focus here without adding a tab stop. -->
+<main id="main" class="content" tabindex="-1">
   <router-outlet />
 </main>

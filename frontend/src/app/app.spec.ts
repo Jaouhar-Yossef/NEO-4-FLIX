@@ -30,4 +30,57 @@ describe('App', () => {
     );
     expect(links).toEqual(['Movies', 'Recommendations', 'My ratings', 'Watchlist', 'Account']);
   });
+
+  it('opens and closes the mobile menu with the button', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const toggle = el.querySelector<HTMLButtonElement>('.menu-toggle')!;
+
+    expect(toggle.getAttribute('aria-controls')).toBe('main-nav');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('#main-nav')?.classList).toContain('open');
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes the menu on Escape and gives focus back to the button', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el); // focus() needs the element in the document
+    const toggle = el.querySelector<HTMLButtonElement>('.menu-toggle')!;
+    // jsdom ignores media queries, so the desktop "display: none" applies and a hidden
+    // element can't take focus. Show it, as below 900px.
+    toggle.style.display = 'inline-flex';
+
+    toggle.click();
+    await fixture.whenStable();
+    el.querySelector('nav a')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+    el.remove();
+  });
+
+  it('skip link focuses main without changing the URL', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    const before = location.href;
+
+    el.querySelector<HTMLAnchorElement>('.skip-link')!.click();
+
+    expect(document.activeElement?.id).toBe('main');
+    expect(location.href).toBe(before);
+    el.remove();
+  });
 });

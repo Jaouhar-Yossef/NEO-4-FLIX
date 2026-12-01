@@ -156,8 +156,10 @@ has text or an icon.
 - Sticky top bar on `--color-surface`: brand on the left, then the main nav (Movies,
   Recommendations, Watchlist, My ratings), then an account menu (Account, Add movie for
   admins, Log out).
-- Below 640px: the brand and a "Menu" button (`aria-expanded`, `aria-controls`) that opens a
-  stacked panel. Built with a signal and `@if`. No inline scripts (CSP).
+- Below 900px (the width all links need on one line): the brand and a hamburger "Menu"
+  button (`aria-expanded`, `aria-controls`) that opens a stacked panel under the header.
+  The links never wrap. The panel closes on navigation and on Escape (focus goes back to the
+  button). Built with a signal and CSS. No inline scripts (CSP).
 - Active link: `aria-current="page"` (`routerLinkActive` with `ariaCurrentWhenActive`) and
   a red underline bar, not only a bolder font.
 - A skip link "Skip to content" as the first focusable element.

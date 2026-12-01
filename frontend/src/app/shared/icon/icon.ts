@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-export type IconName = 'share' | 'check' | 'bookmark' | 'bookmark-filled' | 'trash';
+export type IconName = 'share' | 'check' | 'bookmark' | 'bookmark-filled' | 'trash' | 'menu' | 'close';
 
 /**
  * Small inline SVG icons (own paths, no icon library: no new dependency, and the CSP blocks
@@ -40,6 +40,12 @@ export type IconName = 'share' | 'check' | 'bookmark' | 'bookmark-filled' | 'tra
           <svg:path d="M9 7V4h6v3" />
           <svg:path d="M6 7l1 13h10l1-13" />
           <svg:path d="M10 11v6M14 11v6" />
+        }
+        @case ('menu') {
+          <svg:path d="M4 6h16M4 12h16M4 18h16" />
+        }
+        @case ('close') {
+          <svg:path d="M6 6l12 12M18 6L6 18" />
         }
       }
     </svg>

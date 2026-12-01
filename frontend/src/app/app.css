@@ -1,37 +1,88 @@
+/* Hidden until focused with the keyboard. */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 20;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding: 0.75rem 1.5rem;
+  gap: var(--space-4);
+  min-height: 64px;
+  padding: var(--space-2) var(--space-6);
   background: var(--color-surface);
+  border-bottom: 1px solid var(--color-surface-2);
 }
 
 .brand {
   font-weight: 700;
-  font-size: 1.25rem;
+  font-size: var(--fs-xl);
   color: var(--color-accent-text);
   text-decoration: none;
 }
 
-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-nav a { color: var(--color-muted); text-decoration: none; }
-nav a.active { color: var(--color-text); font-weight: 600; }
-nav button {
-  background: none;
-  border: 1px solid var(--color-muted);
-  border-radius: var(--radius);
-  color: var(--color-text);
-  padding: 0.25rem 0.75rem;
-  cursor: pointer;
+nav { display: flex; align-items: center; gap: var(--space-1); }
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  color: var(--color-muted);
+  text-decoration: none;
+  /* Bar under the link: the active page is shown by more than font weight. */
+  box-shadow: inset 0 -3px 0 transparent;
+  transition: color var(--transition), box-shadow var(--transition);
+}
+nav a:hover { color: var(--color-text); }
+nav a.active { color: var(--color-text); font-weight: 600; box-shadow: inset 0 -3px 0 var(--color-accent); }
+.logout { margin-left: var(--space-2); padding: 0 var(--space-3); }
+
+.menu-toggle { display: none; }
+
+.content { max-width: var(--content-width); margin: 0 auto; padding: var(--space-6); }
+.content:focus { outline: none; } /* focused by the skip link only, not by the user */
+
+/* Below 900px all links don't fit on one line: hamburger + panel under the header. */
+@media (max-width: 899px) {
+  .topbar { flex-wrap: wrap; padding: var(--space-2) var(--space-4); }
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--tap);
+    padding: 0 var(--space-3);
+    background: none;
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+
+  nav:not(.open) { display: none; }
+  nav.open {
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: var(--space-2);
+  }
+  nav a { box-shadow: inset 3px 0 0 transparent; }
+  nav a.active { box-shadow: inset 3px 0 0 var(--color-accent); }
+  .logout { margin: var(--space-2) 0 0; }
 }
 
-.content { max-width: var(--content-width); margin: 0 auto; padding: 1.5rem; }
-
-/* Mobile: stack the header, tighter padding */
 @media (max-width: 640px) {
-  .topbar { flex-direction: column; align-items: flex-start; padding: 0.75rem 1rem; }
-  nav { gap: 0.75rem; font-size: 0.95rem; }
-  .content { padding: 1rem; }
+  .content { padding: var(--space-4); }
 }
