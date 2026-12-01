@@ -6,11 +6,12 @@ import { Router, RouterLink } from '@angular/router';
 
 import { MovieApi } from '../../core/movie/movie.api';
 import { problemMessage } from '../../core/problem-detail';
+import { Poster } from '../../shared/poster/poster';
 
 /** Admin page for admin/movies/new (create) and admin/movies/:id/edit (edit). */
 @Component({
   selector: 'app-movie-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Poster],
   templateUrl: './movie-form.html',
   styleUrl: './movie-form.css',
 })
@@ -41,6 +42,8 @@ export class MovieForm implements OnInit {
     ]),
     // Only names from GET /movies/genres: the backend creates any unknown name as a new genre.
     genres: this.fb.control<string[]>([], Validators.required),
+    // Optional. Same rule as the backend: https only, blank = no poster.
+    posterUrl: ['', [Validators.maxLength(500), Validators.pattern(/^\s*(https:\/\/\S+)?\s*$/)]],
   });
 
   ngOnInit(): void {
@@ -65,7 +68,12 @@ export class MovieForm implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (movie) => {
-          this.form.setValue({ title: movie.title, releaseYear: movie.releaseYear, genres: movie.genres });
+          this.form.setValue({
+            title: movie.title,
+            releaseYear: movie.releaseYear,
+            genres: movie.genres,
+            posterUrl: movie.posterUrl ?? '',
+          });
           // Keeps the movie's own genres checkable even if the list request failed or lags.
           this.genreOptions.update((current) => [...new Set([...current, ...movie.genres])].sort());
           this.loading.set(false);
@@ -97,8 +105,8 @@ export class MovieForm implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    const { title, releaseYear, genres } = this.form.getRawValue();
-    const body = { title: title.trim(), releaseYear: releaseYear!, genres };
+    const { title, releaseYear, genres, posterUrl } = this.form.getRawValue();
+    const body = { title: title.trim(), releaseYear: releaseYear!, genres, posterUrl: posterUrl.trim() || null };
     const id = this.id();
     const save = id ? this.movieApi.update(id, body) : this.movieApi.create(body);
 

@@ -41,6 +41,35 @@
         <small id="year-error" class="field-error">Enter a year from 1888 to 2100.</small>
       }
 
+      @let poster = form.controls.posterUrl;
+      @let posterBad = poster.touched && poster.invalid;
+      <div class="poster-field">
+        <div class="poster-input">
+          <label>
+            Poster URL (optional)
+            <input
+              type="url"
+              formControlName="posterUrl"
+              maxlength="500"
+              placeholder="https://image.tmdb.org/t/p/w342/…"
+              [attr.aria-describedby]="posterBad ? 'poster-help poster-error' : 'poster-help'"
+              [attr.aria-invalid]="posterBad"
+            />
+          </label>
+          <small id="poster-help" class="muted">Leave empty for a generated poster.</small>
+          @if (posterBad) {
+            <small id="poster-error" class="field-error">Enter an https:// link (500 characters max).</small>
+          }
+        </div>
+        <!-- Live preview: shows the generated poster when the link is empty or doesn't load. -->
+        <app-poster
+          class="preview"
+          [title]="title.value || '?'"
+          [genres]="form.controls.genres.value"
+          [posterUrl]="poster.valid ? poster.value.trim() : null"
+        />
+      </div>
+
       @let genres = form.controls.genres;
       @let genresBad = genres.touched && genres.invalid;
       <!-- Checkboxes styled as chips; the native checkbox stays visible and keyboard-usable. -->

@@ -9,7 +9,7 @@
   <app-state kind="error" [message]="error()!" />
 } @else if (movie(); as m) {
   <article class="details">
-    <app-poster class="poster" [title]="m.title" [genres]="m.genres" />
+    <app-poster class="poster" [title]="m.title" [genres]="m.genres" [posterUrl]="m.posterUrl" />
 
     <div class="info">
       <h1>{{ m.title }}</h1>

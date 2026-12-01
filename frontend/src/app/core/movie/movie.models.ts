@@ -5,6 +5,8 @@ export interface MovieSummary {
   genres: string[];
   averageRating: number | null;
   ratingCount: number;
+  /** https image URL, or null/missing: the UI then draws a generated poster. */
+  posterUrl?: string | null;
 }
 
 /** GET /api/movies/{id}: myRating is null until the user rates the movie. */
@@ -25,6 +27,8 @@ export interface MovieRequest {
   title: string;
   releaseYear: number;
   genres: string[];
+  /** https only; null = no poster. */
+  posterUrl: string | null;
 }
 
 /** POST/PUT response: the movie entity. Only id is used; its genres are objects, not names. */

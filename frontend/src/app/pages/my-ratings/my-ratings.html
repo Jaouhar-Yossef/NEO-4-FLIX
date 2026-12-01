@@ -19,7 +19,7 @@
       @for (r of list; track r.movie.id) {
         <li>
           <!-- No genres: the genre tag doesn't fit a 56px thumbnail (initials only). -->
-          <app-poster class="thumb" [title]="r.movie.title" />
+          <app-poster class="thumb" [title]="r.movie.title" [posterUrl]="r.movie.posterUrl" />
           <div class="info">
             <p class="heading">
               <a class="title" [routerLink]="['/movies', r.movie.id]">{{ r.movie.title }}</a>
