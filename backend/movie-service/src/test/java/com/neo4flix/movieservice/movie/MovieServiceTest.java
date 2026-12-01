@@ -171,6 +171,33 @@ class MovieServiceTest {
         }
 
         @Test
+        void searchMoviesShouldRejectPageAboveMaximum() {
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> movieService.searchMovies(
+                                                null, null, null, 100_001, 20, "title", "ASC"));
+
+                verifyNoInteractions(movieRepository);
+        }
+
+        @Test
+        void searchMoviesShouldAllowMaximumPageWithoutOverflow() {
+                when(movieRepository.searchMovies(
+                                null, null, null, "title", "ASC", 10_000_000, 100))
+                                .thenReturn(List.of());
+
+                when(movieRepository.countMovies(null, null, null))
+                                .thenReturn(0L);
+
+                MoviePageResponse result = movieService.searchMovies(
+                                null, null, null, 100_000, 100, "title", "ASC");
+
+                assertEquals(100_000, result.getPage());
+                verify(movieRepository).searchMovies(
+                                null, null, null, "title", "ASC", 10_000_000, 100);
+        }
+
+        @Test
         void searchMoviesShouldRejectInvalidPageSize() {
                 assertThrows(
                                 IllegalArgumentException.class,
