@@ -1,45 +1,64 @@
-<section class="auth-card">
+<section class="auth-card account">
   <h1>Account</h1>
 
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p class="alert" role="alert">{{ error() }}</p>
   }
 
   @if (profile(); as p) {
-    <p>Email: <b>{{ p.email }}</b></p>
+    <section class="block" aria-labelledby="profile-title">
+      <h2 id="profile-title">Profile</h2>
+      <p class="muted">Email: <b class="email">{{ p.email }}</b></p>
 
-    <form [formGroup]="form" (ngSubmit)="save()">
-      <label>
-        Display name
-        <input formControlName="displayName" autocomplete="nickname" maxlength="50" />
-      </label>
-      @if (form.controls.displayName.touched && form.controls.displayName.invalid) {
-        <small class="error">Enter a name (at most 50 characters).</small>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        @let name = form.controls.displayName;
+        @let nameBad = name.touched && name.invalid;
+        <label>
+          Display name
+          <input
+            formControlName="displayName"
+            autocomplete="nickname"
+            maxlength="50"
+            [attr.aria-invalid]="nameBad"
+            [attr.aria-describedby]="nameBad ? 'name-error' : null"
+          />
+        </label>
+        @if (nameBad) {
+          <small id="name-error" class="field-error">Enter a name (at most 50 characters).</small>
+        }
+        @if (saved()) {
+          <p class="alert alert-success" role="status">Saved.</p>
+        }
+        <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </form>
+    </section>
+
+    <section class="block" aria-labelledby="twofa-title">
+      <h2 id="twofa-title">Two-factor authentication</h2>
+      @if (p.twoFactorEnabled) {
+        <p class="notice"><app-icon name="check" /> 2FA is on.</p>
+      } @else {
+        <p class="muted">2FA is off. Turn it on to protect your account with a code from your phone.</p>
+        <a class="btn" routerLink="/account/2fa">Turn on 2FA</a>
       }
-      @if (saved()) {
-        <p class="notice">Saved.</p>
+    </section>
+
+    <!-- Separate "danger zone": deleting can't be undone, so it's kept away from Save. -->
+    <section class="block danger-zone" aria-labelledby="delete-title">
+      <h2 id="delete-title">Delete account</h2>
+      @if (confirmingDelete()) {
+        <p class="error">This deletes your account, your ratings, your watchlist and your friends. It can't be undone.</p>
+        <div class="row">
+          <button type="button" class="btn btn-danger" (click)="deleteAccount()" [disabled]="deleting()">
+            {{ deleting() ? 'Deleting…' : 'Yes, delete my account' }}
+          </button>
+          <button type="button" class="btn" (click)="confirmingDelete.set(false)" [disabled]="deleting()">Cancel</button>
+        </div>
+      } @else {
+        <button type="button" class="btn btn-danger" (click)="confirmingDelete.set(true)">Delete my account</button>
       }
-      <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
-    </form>
-
-    <h2>Two-factor authentication</h2>
-    @if (p.twoFactorEnabled) {
-      <p class="notice">2FA is on.</p>
-    } @else {
-      <p>2FA is off. <a routerLink="/account/2fa">Turn on 2FA</a></p>
-    }
-
-    <h2>Delete account</h2>
-    @if (confirmingDelete()) {
-      <p class="error">This deletes your account, your ratings, your watchlist and your friends. It can't be undone.</p>
-      <button type="button" (click)="deleteAccount()" [disabled]="deleting()">
-        {{ deleting() ? 'Deleting…' : 'Yes, delete my account' }}
-      </button>
-      <button type="button" (click)="confirmingDelete.set(false)" [disabled]="deleting()">Cancel</button>
-    } @else {
-      <button type="button" (click)="confirmingDelete.set(true)">Delete my account</button>
-    }
+    </section>
   } @else if (!error()) {
-    <p>Loading…</p>
+    <p class="muted" role="status">Loading…</p>
   }
 </section>

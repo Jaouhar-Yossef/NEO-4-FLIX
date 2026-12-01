@@ -1,8 +1,9 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, input } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
 
 import { MovieSummary } from '../../core/movie/movie.models';
+import { Poster } from '../poster/poster';
+import { StarRating } from '../star-rating/star-rating';
 
 /**
  * One movie in a grid (home, recommendations, watchlist): a link to movies/:id.
@@ -10,7 +11,7 @@ import { MovieSummary } from '../../core/movie/movie.models';
  * a button inside an <a> is invalid HTML and its click would also follow the link.
  */
 @Component({
-  imports: [RouterLink, DecimalPipe],
+  imports: [RouterLink, Poster, StarRating],
   selector: 'app-movie-card',
   styleUrl: './movie-card.css',
   templateUrl: './movie-card.html',

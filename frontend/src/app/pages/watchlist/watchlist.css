@@ -1,27 +1,6 @@
-.grid {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 1rem;
-}
+/* Layout comes from the global classes in styles.css (.page-header, .grid, .link). */
 
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0;
-  background: none;
-  border: none;
-  color: var(--color-accent);
-  cursor: pointer;
-}
-.link:disabled { color: var(--color-muted); cursor: wait; }
-
-.empty a { color: var(--color-accent); }
-.error { color: #b00020; }
-
-/* Mobile: two narrower columns, like the home page */
-@media (max-width: 640px) {
-  .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
-}
+/* Remove: muted, pushed to the right, red only on hover/focus, so it doesn't look like Share. */
+.remove { margin-left: auto; color: var(--color-muted); }
+.remove:hover:not(:disabled), .remove:focus-visible { color: var(--color-danger); }
+.error { flex-basis: 100%; }

@@ -1,40 +1,65 @@
-<h1>My ratings</h1>
+<header class="page-header">
+  <h1>My ratings</h1>
+  @if (ratings(); as list) {
+    @if (list.length > 0) {
+      <p class="muted">{{ list.length }} {{ list.length === 1 ? 'movie' : 'movies' }} rated</p>
+    }
+  }
+</header>
 
 @if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
+  <app-state kind="error" [message]="error()!" />
 } @else if (ratings(); as list) {
   @if (list.length === 0) {
-    <p class="empty">You haven't rated any movies yet. <a routerLink="/">Browse movies</a></p>
+    <app-state kind="empty" message="You haven't rated any movies yet.">
+      <a routerLink="/">Browse movies</a>
+    </app-state>
   } @else {
     <ul class="ratings">
       @for (r of list; track r.movie.id) {
         <li>
-          <a class="title" [routerLink]="['/movies', r.movie.id]">{{ r.movie.title }}</a>
-          @if (r.movie.releaseYear) {
-            <span class="muted">({{ r.movie.releaseYear }})</span>
-          }
-          <div class="muted">{{ r.movie.genres.join(', ') }}</div>
-          <div>
-            <span class="stars" [attr.aria-label]="r.score + ' out of 5'">{{ stars(r.score) }}</span>
-            <span class="muted">
-              @if (r.movie.averageRating !== null) {
-                · average {{ r.movie.averageRating | number: '1.1-1' }} ({{ r.movie.ratingCount }})
+          <!-- No genres: the genre tag doesn't fit a 56px thumbnail (initials only). -->
+          <app-poster class="thumb" [title]="r.movie.title" />
+          <div class="info">
+            <p class="heading">
+              <a class="title" [routerLink]="['/movies', r.movie.id]">{{ r.movie.title }}</a>
+              @if (r.movie.releaseYear) {
+                <span class="muted">({{ r.movie.releaseYear }})</span>
               }
-              @if (r.updatedAt) {
-                · {{ r.updatedAt | date: 'mediumDate' }}
-              }
-            </span>
+            </p>
+            <p class="muted">{{ r.movie.genres.join(', ') }}</p>
+            <p class="score">
+              <span class="visually-hidden">Your rating:</span>
+              <app-star-rating [value]="r.score" />
+              <span class="muted">
+                @if (r.movie.averageRating !== null) {
+                  · average {{ r.movie.averageRating | number: '1.1-1' }} ({{ r.movie.ratingCount }})
+                }
+                @if (r.updatedAt) {
+                  · {{ r.updatedAt | date: 'mediumDate' }}
+                }
+              </span>
+            </p>
           </div>
-          <button type="button" class="remove" [disabled]="removingId() !== null" (click)="remove(r.movie.id)">
-            {{ removingId() === r.movie.id ? 'Removing…' : 'Remove' }}
-          </button>
-          @if (rowError()?.movieId === r.movie.id) {
-            <span class="error" role="alert">{{ rowError()?.message }}</span>
-          }
+          <div class="row-actions">
+            <button
+              type="button"
+              class="link remove"
+              [disabled]="removingId() !== null"
+              [attr.aria-label]="'Remove your rating of ' + r.movie.title"
+              (click)="remove(r.movie.id)"
+            >
+              <app-icon name="trash" />
+              {{ removingId() === r.movie.id ? 'Removing…' : 'Remove' }}
+            </button>
+            @if (rowError()?.movieId === r.movie.id) {
+              <span class="error" role="alert">{{ rowError()?.message }}</span>
+            }
+          </div>
         </li>
       }
     </ul>
   }
 } @else {
-  <p>Loading…</p>
+  <p class="muted" role="status">Loading…</p>
 }

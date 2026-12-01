@@ -278,7 +278,6 @@ describe('MovieDetails', () => {
     it('adds the movie (POST) and shows it as in the watchlist after the 204', async () => {
       await open('/movies/movie-001', MOVIE);
       expect(button().textContent?.trim()).toBe('Add to watchlist');
-      expect(button().getAttribute('aria-pressed')).toBe('false');
 
       button().click();
       await harness.fixture.whenStable();
@@ -292,8 +291,7 @@ describe('MovieDetails', () => {
       req.flush(null, { status: 204, statusText: 'No Content' });
       await harness.fixture.whenStable();
 
-      expect(button().textContent?.trim()).toBe('In watchlist ✓ (remove)');
-      expect(button().getAttribute('aria-pressed')).toBe('true');
+      expect(button().textContent?.trim()).toBe('Remove from watchlist');
       // Filled bookmark icon once the movie is in the watchlist.
       expect(button().querySelector('app-icon path')?.getAttribute('fill')).toBe('currentColor');
       expect(button().disabled).toBe(false);
@@ -301,7 +299,7 @@ describe('MovieDetails', () => {
 
     it('removes the movie (DELETE) when it is in the watchlist', async () => {
       await open('/movies/movie-001', { ...MOVIE, inWatchlist: true });
-      expect(button().textContent?.trim()).toBe('In watchlist ✓ (remove)');
+      expect(button().textContent?.trim()).toBe('Remove from watchlist');
 
       button().click();
       const req = backend.expectOne('/api/movies/me/watchlist/movie-001');
@@ -343,7 +341,7 @@ describe('MovieDetails', () => {
       expect(el().querySelector('.watchlist [role="alert"]')?.textContent).toContain(
         'Could not remove from your watchlist. Try again.',
       );
-      expect(button().textContent?.trim()).toBe('In watchlist ✓ (remove)');
+      expect(button().textContent?.trim()).toBe('Remove from watchlist');
     });
   });
   describe('admin controls', () => {

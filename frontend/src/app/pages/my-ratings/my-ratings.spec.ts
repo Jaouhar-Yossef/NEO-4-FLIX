@@ -49,8 +49,12 @@ describe('MyRatings', () => {
     expect(link.getAttribute('href')).toBe('/movies/movie-001');
     expect(el.textContent).toContain('(1999)');
     expect(el.textContent).toContain('Science Fiction');
-    expect(el.querySelector('.stars')!.textContent).toBe('★★★★☆');
-    expect(el.querySelector('.stars')!.getAttribute('aria-label')).toBe('4 out of 5');
+    // Shared star-rating: stars hidden from screen readers, the score is text.
+    const score = el.querySelector('.score')!;
+    expect(score.textContent).toContain('Your rating:');
+    expect(score.textContent).toContain('4/5');
+    expect(score.querySelectorAll('.stars .on').length).toBe(4);
+    expect(score.querySelector('.stars')!.getAttribute('aria-hidden')).toBe('true');
     expect(el.textContent).toContain('average 4.5 (2)');
   });
 

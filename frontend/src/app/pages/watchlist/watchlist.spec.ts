@@ -119,7 +119,7 @@ describe('Watchlist', () => {
     const { el } = await render((req) => req.flush([]));
 
     expect(el.textContent).toContain('Your watchlist is empty.');
-    expect(el.querySelector('.empty a')?.getAttribute('href')).toBe('/');
+    expect(el.querySelector('app-state .actions a')?.getAttribute('href')).toBe('/');
     expect(el.querySelector('.grid')).toBeNull();
   });
 

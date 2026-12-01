@@ -1,6 +1,11 @@
 import { Component, input } from '@angular/core';
 
-export type IconName = 'share' | 'check' | 'bookmark' | 'bookmark-filled' | 'trash';
+export type IconName = 'share' | 'check' | 'bookmark' | 'bookmark-filled' | 'trash' | 'menu'
+  | 'close'
+  | 'star'
+  | 'star-filled';
+
+const STAR = 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z';
 
 /**
  * Small inline SVG icons (own paths, no icon library: no new dependency, and the CSP blocks
@@ -41,6 +46,18 @@ export type IconName = 'share' | 'check' | 'bookmark' | 'bookmark-filled' | 'tra
           <svg:path d="M6 7l1 13h10l1-13" />
           <svg:path d="M10 11v6M14 11v6" />
         }
+        @case ('menu') {
+          <svg:path d="M4 6h16M4 12h16M4 18h16" />
+        }
+        @case ('close') {
+          <svg:path d="M6 6l12 12M18 6L6 18" />
+        }
+        @case ('star') {
+          <svg:path [attr.d]="star" />
+        }
+        @case ('star-filled') {
+          <svg:path [attr.d]="star" fill="currentColor" />
+        }
       }
     </svg>
   `,
@@ -51,4 +68,5 @@ export type IconName = 'share' | 'check' | 'bookmark' | 'bookmark-filled' | 'tra
 })
 export class Icon {
   readonly name = input.required<IconName>();
+  protected readonly star = STAR;
 }

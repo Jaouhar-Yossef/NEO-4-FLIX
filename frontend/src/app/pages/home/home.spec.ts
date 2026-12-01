@@ -120,10 +120,10 @@ describe('Home', () => {
 
   it('disables previous on the first page and next on the last', async () => {
     await open('/', moviePage(0));
-    expect(el().querySelector('.pager .disabled')?.textContent).toContain('Previous');
+    expect(el().querySelector('.pager [aria-disabled="true"]')?.textContent).toContain('Previous');
 
     await open('/?page=3', moviePage(2));
-    expect(el().querySelector('.pager .disabled')?.textContent).toContain('Next');
+    expect(el().querySelector('.pager [aria-disabled="true"]')?.textContent).toContain('Next');
   });
 
   it('loads the next page when next is clicked', async () => {
@@ -311,7 +311,8 @@ describe('Home', () => {
       await open('/?title=zzz&page=2', { content: [], page: 1, size: 20, totalElements: 0 });
       expect(el().textContent).toContain('No movies match.');
 
-      el().querySelector<HTMLButtonElement>('.empty .link')!.click();
+      // The Clear button is the empty state's action (app-state projects it after the message).
+      el().querySelector<HTMLButtonElement>('app-state .actions .link')!.click();
       await harness.fixture.whenStable();
 
       expect(url()).toBe('/');

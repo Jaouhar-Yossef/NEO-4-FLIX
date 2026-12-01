@@ -1,43 +1,70 @@
 <section class="auth-card">
   <h1>Create an account</h1>
+  <p class="muted subtitle">Rate movies you've seen and get recommendations that fit your taste.</p>
 
   @if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
+    <p class="alert" role="alert">{{ error() }}</p>
   }
 
-  <form [formGroup]="form" (ngSubmit)="submit()">
+  <!-- novalidate: our messages (linked with aria-describedby) instead of the browser's bubbles. -->
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @let email = form.controls.email;
+    @let emailBad = email.touched && email.invalid;
     <label>
       Email
-      <input type="email" formControlName="email" autocomplete="email" />
+      <input
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        [attr.aria-invalid]="emailBad"
+        [attr.aria-describedby]="emailBad ? 'email-error' : null"
+      />
     </label>
-    @if (form.controls.email.touched && form.controls.email.invalid) {
-    <small class="error">Enter a valid email.</small>
+    @if (emailBad) {
+      <small id="email-error" class="field-error">Enter a valid email.</small>
     }
 
+    @let name = form.controls.displayName;
+    @let nameBad = name.touched && name.invalid;
     <label>
       Display name
-      <input formControlName="displayName" autocomplete="nickname" />
+      <input
+        formControlName="displayName"
+        autocomplete="nickname"
+        [attr.aria-invalid]="nameBad"
+        [attr.aria-describedby]="nameBad ? 'name-error' : null"
+      />
     </label>
-    @if (form.controls.displayName.touched && form.controls.displayName.invalid) {
-    <small class="error">Enter a name.</small>
+    @if (nameBad) {
+      <small id="name-error" class="field-error">Enter a name.</small>
     }
 
+    @let password = form.controls.password;
+    @let typed = password.dirty || password.touched;
     <label>
       Password
-      <input type="password" formControlName="password" autocomplete="new-password" />
+      <input
+        type="password"
+        formControlName="password"
+        autocomplete="new-password"
+        aria-describedby="password-rules"
+        [attr.aria-invalid]="typed && password.invalid"
+      />
     </label>
-    @let password = form.controls.password;
-    @if (password.dirty || password.touched) {
-    <ul class="rules" aria-live="polite">
+    <!-- Shown from the start, so the rules are known before typing; red only after typing. -->
+    <ul id="password-rules" class="rules" aria-live="polite">
       @for (rule of rules(); track rule.id) {
-      <li [class.ok]="rule.ok">{{ rule.ok ? '✓' : '✗' }} {{ rule.label }}</li>
+        <li [class.ok]="rule.ok" [class.bad]="typed && !rule.ok">
+          <app-icon [name]="rule.ok ? 'check' : 'close'" />
+          <span class="visually-hidden">{{ rule.ok ? 'Done:' : 'To do:' }}</span>
+          {{ rule.label }}
+        </li>
       }
     </ul>
-    }
 
     <button type="submit" [disabled]="loading()">
       {{ loading() ? 'Creating…' : 'Register' }}
     </button>
   </form>
-  <p>Already have an account? <a routerLink="/login">Log in</a></p>
+  <p class="switch muted">Already have an account? <a routerLink="/login">Log in</a></p>
 </section>

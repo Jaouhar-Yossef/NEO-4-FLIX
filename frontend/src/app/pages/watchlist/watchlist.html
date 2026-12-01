@@ -1,15 +1,25 @@
-<h1>Watchlist</h1>
+<header class="page-header">
+  <h1>Watchlist</h1>
+  @if (movies(); as list) {
+    @if (list.length > 0) {
+      <p class="muted">{{ list.length }} {{ list.length === 1 ? 'movie' : 'movies' }} to watch</p>
+    }
+  }
+</header>
 
 @if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
+  <app-state kind="error" [message]="error()!" />
 } @else if (movies(); as list) {
   @if (list.length === 0) {
-    <p class="empty">Your watchlist is empty. <a routerLink="/">Browse movies</a></p>
+    <app-state kind="empty" message="Your watchlist is empty.">
+      <a routerLink="/">Browse movies</a>
+    </app-state>
   } @else {
     <ul class="grid">
       @for (m of list; track m.id) {
         <li>
           <app-movie-card [movie]="m">
+            <app-share-button [movieId]="m.id" [title]="m.title" />
             <button
               type="button"
               class="link remove"
@@ -20,7 +30,6 @@
               <app-icon name="trash" />
               {{ removing().has(m.id) ? 'Removing…' : 'Remove' }}
             </button>
-            <app-share-button [movieId]="m.id" [title]="m.title" />
             @if (removeError()?.id === m.id) {
               <span class="error" role="alert">{{ removeError()?.message }}</span>
             }
@@ -30,5 +39,5 @@
     </ul>
   }
 } @else {
-  <p>Loading…</p>
+  <app-state kind="loading" />
 }

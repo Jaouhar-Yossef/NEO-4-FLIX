@@ -1,43 +1,40 @@
-.movie-form {
-  max-width: 640px;
-  margin: 1rem auto;
-  padding: 1.5rem;
-  background: var(--color-surface);
-  border-radius: var(--radius);
-}
+.movie-form { max-width: 640px; margin: var(--space-4) auto; }
 
-h1 { margin: 0 0 1rem; }
+h1 { margin: 0 0 var(--space-4); }
 
-form { display: flex; flex-direction: column; gap: 0.75rem; }
-form > label { display: flex; flex-direction: column; gap: 0.25rem; }
+form { display: flex; flex-direction: column; gap: var(--space-3); }
+form > label { display: flex; flex-direction: column; gap: var(--space-1); }
+.year input { max-width: 10rem; }
 
 fieldset {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--color-muted);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
-.check { display: flex; align-items: center; gap: 0.4rem; }
+legend { padding: 0 var(--space-1); color: var(--color-muted); }
 
-.muted { color: var(--color-muted); }
-.error { color: #b00020; }
-
-.actions { display: flex; align-items: center; gap: 1rem; }
-.actions a { color: var(--color-accent); }
-.actions button {
-  padding: 0.4rem 1.25rem;
-  color: #fff;
-  background: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius);
+/* Genre chips: the whole chip is the click target (44px high). */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-surface-2);
+  border-radius: 999px;
   cursor: pointer;
+  transition: border-color var(--transition);
 }
-.actions button:disabled { cursor: wait; opacity: 0.6; }
+.check:hover { border-color: var(--color-border); }
+.check:has(input:checked) { border-color: var(--color-accent); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
 
 @media (max-width: 640px) {
-  .movie-form { padding: 1rem; }
-  .actions button { flex: 1; padding: 0.6rem 1rem; }
+  .actions .btn { flex: 1; }
 }

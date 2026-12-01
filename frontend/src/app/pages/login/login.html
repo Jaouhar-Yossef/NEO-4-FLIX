@@ -1,45 +1,73 @@
 <section class="auth-card">
   <h1>Log in</h1>
+  <p class="muted subtitle">Welcome back. Rate movies and get recommendations.</p>
 
   @if (registered()) {
-    <p class="notice">Account created. You can log in now.</p>
+    <p class="alert alert-success" role="status">Account created. You can log in now.</p>
   }
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p class="alert" role="alert">{{ error() }}</p>
   }
 
   @if (step() === 'credentials') {
-    <form [formGroup]="credentialsForm" (ngSubmit)="submitCredentials()">
+    <!-- novalidate: our messages (linked with aria-describedby) instead of the browser's bubbles. -->
+    <form [formGroup]="credentialsForm" (ngSubmit)="submitCredentials()" novalidate>
+      @let email = credentialsForm.controls.email;
+      @let emailBad = email.touched && email.invalid;
       <label>
         Email
-        <input type="email" formControlName="email" autocomplete="email" />
+        <input
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          [attr.aria-invalid]="emailBad"
+          [attr.aria-describedby]="emailBad ? 'email-error' : null"
+        />
       </label>
-      @if (credentialsForm.controls.email.touched && credentialsForm.controls.email.invalid) {
-        <small class="error">Enter a valid email.</small>
+      @if (emailBad) {
+        <small id="email-error" class="field-error">Enter a valid email.</small>
       }
 
+      @let password = credentialsForm.controls.password;
+      @let passwordBad = password.touched && password.invalid;
       <label>
         Password
-        <input type="password" formControlName="password" autocomplete="current-password" />
+        <input
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="passwordBad"
+          [attr.aria-describedby]="passwordBad ? 'password-error' : null"
+        />
       </label>
-      @if (credentialsForm.controls.password.touched && credentialsForm.controls.password.invalid) {
-        <small class="error">Enter your password.</small>
+      @if (passwordBad) {
+        <small id="password-error" class="field-error">Enter your password.</small>
       }
 
       <button type="submit" [disabled]="loading()">
         {{ loading() ? 'Logging in…' : 'Log in' }}
       </button>
     </form>
-    <p>No account? <a routerLink="/register">Register</a></p>
+    <p class="switch muted">No account? <a routerLink="/register">Register</a></p>
   } @else {
-    <form [formGroup]="codeForm" (ngSubmit)="submitCode()">
-      <p>Enter the 6-digit code from your authenticator app.</p>
+    <form [formGroup]="codeForm" (ngSubmit)="submitCode()" novalidate>
+      <p id="code-help">Enter the 6-digit code from your authenticator app.</p>
+      @let code = codeForm.controls.code;
+      @let codeBad = code.touched && code.invalid;
       <label>
         Code
-        <input formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+        <input
+          formControlName="code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          spellcheck="false"
+          maxlength="6"
+          [attr.aria-invalid]="codeBad"
+          [attr.aria-describedby]="codeBad ? 'code-help code-error' : 'code-help'"
+        />
       </label>
-      @if (codeForm.controls.code.touched && codeForm.controls.code.invalid) {
-        <small class="error">The code is 6 digits.</small>
+      @if (codeBad) {
+        <small id="code-error" class="field-error">The code is 6 digits.</small>
       }
 
       <button type="submit" [disabled]="loading()">

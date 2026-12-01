@@ -8,9 +8,10 @@ import { problemMessage } from '../../core/problem-detail';
 import { Icon } from '../../shared/icon/icon';
 import { MovieCard } from '../../shared/movie-card/movie-card';
 import { ShareButton } from '../../shared/share-button/share-button';
+import { State } from '../../shared/state/state';
 
 @Component({
-  imports: [RouterLink, Icon, MovieCard, ShareButton],
+  imports: [RouterLink, Icon, MovieCard, ShareButton, State],
   selector: 'app-watchlist',
   styleUrl: './watchlist.css',
   templateUrl: './watchlist.html',

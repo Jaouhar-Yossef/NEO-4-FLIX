@@ -1,0 +1,10 @@
+.account { max-width: 560px; }
+
+.block { padding-top: var(--space-4); margin-top: var(--space-4); border-top: 1px solid var(--color-surface-2); }
+.block h2 { margin: 0 0 var(--space-3); font-size: var(--fs-lg); }
+.block > p { margin: 0 0 var(--space-3); }
+.email { color: var(--color-text); }
+.notice { display: flex; align-items: center; gap: var(--space-2); }
+
+.danger-zone { padding: var(--space-4); border: 1px solid var(--color-danger); border-radius: var(--radius); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-3); }

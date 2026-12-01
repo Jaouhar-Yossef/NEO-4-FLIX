@@ -1,7 +1,14 @@
-<h1>Movies</h1>
+<header class="page-header">
+  <h1>Movies</h1>
+  @if (result(); as r) {
+    @if (r.totalElements > 0) {
+      <p class="muted">{{ r.totalElements }} {{ r.totalElements === 1 ? 'movie' : 'movies' }}</p>
+    }
+  }
+</header>
 
 <form class="filters" role="search" [formGroup]="form" (ngSubmit)="search()">
-  <label>
+  <label class="search">
     Title
     <input type="search" formControlName="title" placeholder="e.g. Matrix" />
   </label>
@@ -16,36 +23,47 @@
   </label>
   <label>
     Release year
-    <input type="text" formControlName="year" placeholder="e.g. 1999" inputmode="numeric" maxlength="4" />
+    <input
+      type="text"
+      formControlName="year"
+      placeholder="e.g. 1999"
+      inputmode="numeric"
+      maxlength="4"
+      [attr.aria-describedby]="yearInvalid() ? 'year-error' : null"
+    />
   </label>
   <div class="actions">
-    <button type="submit">Search</button>
+    <button type="submit" class="btn btn-primary">Search</button>
     @if (filtered()) {
       <button type="button" class="link" (click)="clear()">Clear</button>
     }
   </div>
 </form>
 
-@if (form.controls.year.touched && form.controls.year.invalid) {
-  <p class="error" role="alert">Enter a 4-digit year, like 1999.</p>
+@if (yearInvalid()) {
+  <p id="year-error" class="error" role="alert">Enter a 4-digit year, like 1999.</p>
 }
 @if (genresError()) {
   <p class="muted" role="status">Could not load the genre list. Search by title and year still works.</p>
 }
 
 @if (loading()) {
-  <p>Loading…</p>
+  <app-state kind="loading" />
 } @else if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
+  <app-state kind="error" [message]="error()!" />
 } @else if (result(); as r) {
   @if (r.totalElements === 0) {
     @if (filtered()) {
-      <p class="empty">No movies match. <button type="button" class="link" (click)="clear()">Clear</button></p>
+      <app-state kind="empty" message="No movies match.">
+        <button type="button" class="link" (click)="clear()">Clear the search</button>
+      </app-state>
     } @else {
-      <p class="empty">No movies yet.</p>
+      <app-state kind="empty" message="No movies yet." />
     }
   } @else if (r.content.length === 0) {
-    <p class="empty">This page is empty. <a routerLink="/" [queryParams]="{ page: null }" queryParamsHandling="merge">Go to the first page</a></p>
+    <app-state kind="empty" message="This page is empty.">
+      <a routerLink="/" [queryParams]="{ page: null }" queryParamsHandling="merge">Go to the first page</a>
+    </app-state>
   } @else {
     <ul class="grid">
       @for (m of r.content; track m.id) {
@@ -58,18 +76,6 @@
       }
     </ul>
 
-    <nav class="pager" aria-label="Pages">
-      @if (page() > 1) {
-        <a routerLink="/" [queryParams]="{ page: page() - 1 }" queryParamsHandling="merge">‹ Previous</a>
-      } @else {
-        <span class="disabled">‹ Previous</span>
-      }
-      <span>Page {{ page() }} of {{ totalPages(r) }}</span>
-      @if (page() < totalPages(r)) {
-        <a routerLink="/" [queryParams]="{ page: page() + 1 }" queryParamsHandling="merge">Next ›</a>
-      } @else {
-        <span class="disabled">Next ›</span>
-      }
-    </nav>
+    <app-pager [page]="page()" [totalPages]="totalPages(r)" path="/" />
   }
 }

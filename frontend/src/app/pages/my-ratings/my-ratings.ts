@@ -7,9 +7,13 @@ import { problemMessage } from '../../core/problem-detail';
 import { RatingApi } from '../../core/rating/rating.api';
 import { UserApi } from '../../core/user/user.api';
 import { MyRating } from '../../core/user/user.models';
+import { Icon } from '../../shared/icon/icon';
+import { Poster } from '../../shared/poster/poster';
+import { StarRating } from '../../shared/star-rating/star-rating';
+import { State } from '../../shared/state/state';
 
 @Component({
-  imports: [RouterLink, DatePipe, DecimalPipe],
+  imports: [RouterLink, DatePipe, DecimalPipe, Icon, Poster, StarRating, State],
   selector: 'app-my-ratings',
   styleUrl: './my-ratings.css',
   templateUrl: './my-ratings.html',
@@ -54,9 +58,5 @@ export class MyRatings {
           this.removingId.set(null);
         },
       });
-  }
-
-  protected stars(score: number): string {
-    return '★'.repeat(score) + '☆'.repeat(5 - score);
   }
 }

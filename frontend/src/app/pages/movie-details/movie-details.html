@@ -1,105 +1,95 @@
 <a class="back" routerLink="/" [queryParams]="backQuery()">‹ Back to movies</a>
 
 @if (loading()) {
-  <p>Loading…</p>
+  <p class="muted" role="status">Loading…</p>
 } @else if (notFound()) {
   <h1>Movie not found</h1>
   <p class="muted">This movie does not exist or was removed. <a routerLink="/">Go to the home page</a></p>
 } @else if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
+  <app-state kind="error" [message]="error()!" />
 } @else if (movie(); as m) {
   <article class="details">
-    <h1>{{ m.title }}</h1>
-    <p class="muted">
-      @if (m.releaseYear) {
-        {{ m.releaseYear }} ·
-      }
-      {{ m.genres.join(', ') }}
-    </p>
+    <app-poster class="poster" [title]="m.title" [genres]="m.genres" />
 
-    <p class="average">
-      @if (m.averageRating !== null) {
-        <span class="star" aria-hidden="true">★</span>
-        {{ m.averageRating | number: '1.1-1' }}
-        <span class="muted">({{ m.ratingCount }} {{ m.ratingCount === 1 ? 'rating' : 'ratings' }})</span>
-      } @else {
-        <span class="muted">Not rated yet</span>
-      }
-    </p>
-
-    <div class="watchlist">
-      <button
-        type="button"
-        [class.on]="m.inWatchlist"
-        [attr.aria-pressed]="m.inWatchlist"
-        [disabled]="watchlistSaving()"
-        (click)="toggleWatchlist()"
-      >
-        <app-icon [name]="m.inWatchlist ? 'bookmark-filled' : 'bookmark'" />
-        {{ m.inWatchlist ? 'In watchlist ✓ (remove)' : 'Add to watchlist' }}
-      </button>
-      @if (watchlistSaving()) {
-        <span class="muted">Saving…</span>
-      }
-      @if (watchlistError()) {
-        <span class="error" role="alert">{{ watchlistError() }}</span>
-      }
-    </div>
-
-    <div class="share">
-      <app-share-button [movieId]="m.id" [title]="m.title" />
-    </div>
-
-    <!-- UI only: the gateway answers 403 to non-admin movie writes. -->
-    @if (tokens.isAdmin()) {
-      <div class="admin">
-        <a class="edit" [routerLink]="['/admin/movies', m.id, 'edit']">Edit</a>
-        @if (confirmingDelete()) {
-          <span>Delete this movie?</span>
-          <button type="button" class="danger" [disabled]="deleting()" (click)="deleteMovie()">
-            {{ deleting() ? 'Deleting…' : 'Yes, delete' }}
-          </button>
-          <button type="button" [disabled]="deleting()" (click)="confirmingDelete.set(false)">Cancel</button>
-        } @else {
-          <button type="button" class="danger" (click)="confirmingDelete.set(true)">Delete</button>
+    <div class="info">
+      <h1>{{ m.title }}</h1>
+      <p class="muted meta">
+        @if (m.releaseYear) {
+          {{ m.releaseYear }} ·
         }
-        @if (deleteError()) {
-          <span class="error" role="alert">{{ deleteError() }}</span>
-        }
-      </div>
-    }
+        {{ m.genres.join(', ') }}
+      </p>
 
-    <section class="my-rating">
-      <h2>Your rating</h2>
-      <div class="stars" role="group" aria-label="Rate this movie from 1 to 5">
-        @for (s of stars; track s) {
+      <app-star-rating class="average" [value]="m.averageRating" [count]="m.ratingCount" />
+
+      <!-- Main actions. The label says what a click does; no aria-pressed, since the label changes. -->
+      <div class="actions">
+        <div class="watchlist">
           <button
             type="button"
-            [class.on]="m.myRating !== null && s <= m.myRating"
-            [attr.aria-pressed]="s === m.myRating"
-            [attr.aria-label]="s + ' out of 5'"
-            [disabled]="saving()"
-            (click)="rate(s)"
-          >★</button>
-        }
+            class="btn"
+            [class.btn-primary]="!m.inWatchlist"
+            [disabled]="watchlistSaving()"
+            (click)="toggleWatchlist()"
+          >
+            <app-icon [name]="m.inWatchlist ? 'bookmark-filled' : 'bookmark'" />
+            {{ m.inWatchlist ? 'Remove from watchlist' : 'Add to watchlist' }}
+          </button>
+          @if (watchlistSaving()) {
+            <span class="muted">Saving…</span>
+          }
+          @if (watchlistError()) {
+            <span class="error" role="alert">{{ watchlistError() }}</span>
+          }
+        </div>
+        <app-share-button [movieId]="m.id" [title]="m.title" />
       </div>
-      <p class="muted status">
-        @if (saving()) {
-          Saving…
-        } @else if (m.myRating !== null) {
-          You rated it {{ m.myRating }}/5.
-        } @else {
-          You haven't rated this movie yet.
+
+      <section class="panel my-rating" aria-labelledby="my-rating-title">
+        <h2 id="my-rating-title">Your rating</h2>
+        <app-star-rating
+          [interactive]="true"
+          [value]="m.myRating"
+          [disabled]="saving()"
+          (rate)="rate($event)"
+        />
+        <p class="muted status">
+          @if (saving()) {
+            Saving…
+          } @else if (m.myRating !== null) {
+            You rated it {{ m.myRating }}/5.
+          } @else {
+            You haven't rated this movie yet.
+          }
+        </p>
+        @if (m.myRating !== null) {
+          <button type="button" class="link remove-rating" [disabled]="saving()" (click)="removeRating()">
+            Remove my rating
+          </button>
         }
-      </p>
-      @if (m.myRating !== null) {
-        <button type="button" class="remove-rating" [disabled]="saving()" (click)="removeRating()">
-          Remove my rating
-        </button>
+        @if (saveError()) {
+          <p class="error" role="alert">{{ saveError() }}</p>
+        }
+      </section>
+
+      <!-- UI only: the gateway answers 403 to non-admin movie writes. -->
+      @if (tokens.isAdmin()) {
+        <section class="admin" aria-label="Admin">
+          <a class="btn edit" [routerLink]="['/admin/movies', m.id, 'edit']">Edit</a>
+          @if (confirmingDelete()) {
+            <span>Delete this movie?</span>
+            <button type="button" class="btn btn-danger" [disabled]="deleting()" (click)="deleteMovie()">
+              {{ deleting() ? 'Deleting…' : 'Yes, delete' }}
+            </button>
+            <button type="button" class="btn" [disabled]="deleting()" (click)="confirmingDelete.set(false)">Cancel</button>
+          } @else {
+            <button type="button" class="btn btn-danger" (click)="confirmingDelete.set(true)">Delete</button>
+          }
+          @if (deleteError()) {
+            <span class="error" role="alert">{{ deleteError() }}</span>
+          }
+        </section>
       }
-      @if (saveError()) {
-        <p class="error" role="alert">{{ saveError() }}</p>
-      }
-    </section>
+    </div>
   </article>
 }
