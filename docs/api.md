@@ -10,8 +10,11 @@ The frontend communicates with the backend through the API Gateway.
 **Base URL (local Docker setup):**
 
 ```text
-http://localhost:4200/api
+https://localhost:8443/api
 ```
+
+With the self-signed fallback certificate, turn off SSL certificate verification in
+Postman (or use `curl -k`). See the README.
 
 The API Gateway routes requests as follows:
 
@@ -72,10 +75,10 @@ forwarding. Backend services use the trusted headers supplied by the gateway.
 
 ### CORS
 
-The gateway allows the configured frontend origin. The default is:
+The gateway allows the configured frontend origin (`FRONTEND_ORIGIN`). The default is:
 
 ```text
-http://localhost:4200
+https://localhost:8443
 ```
 
 Allowed methods: GET, POST, PUT, PATCH, DELETE.

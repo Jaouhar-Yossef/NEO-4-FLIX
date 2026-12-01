@@ -12,20 +12,43 @@ The application uses an Angular frontend served by Nginx, a Spring Cloud API Gat
 
 HTTPS is terminated at the frontend Nginx reverse proxy.
 
-- HTTP traffic on port `4200` is redirected to HTTPS on port `8443`.
-- HTTPS traffic is served using TLS certificates generated with `mkcert`.
-- Certificates are mounted into the Nginx container as read-only files.
+- HTTP traffic on port `4200` is redirected (`308`) to HTTPS on port `8443`.
 - TLS 1.2 and TLS 1.3 are enabled.
-- The private key must remain private and must never be committed to Git.
+- The certificate is chosen at container start by `frontend/10-local-cert.sh`
+  ([ADR 0002](adr/0002-local-https-certificates.md)):
+  - if `certs/local/localhost.pem` and `certs/local/localhost-key.pem` exist (for example
+    made with `mkcert`), nginx uses them; the folder is mounted read-only;
+  - otherwise nginx generates a self-signed certificate for `localhost` (365 days). It lives
+    only in the container: never in the repository, the image or the mounted folder.
+- With the self-signed fallback the browser shows one warning; the traffic is still
+  encrypted.
+- The private key must remain private and must never be committed to Git. The `certs/`
+  directory is git-ignored.
 
-Local certificate files:
+### Why the local certificate is not publicly "valid"
 
-```text
-certs/local/localhost.pem
-certs/local/localhost-key.pem
-```
+A browser trusts a certificate only if a trusted Certificate Authority signed it. Public CAs,
+Let's Encrypt included, do not issue certificates for `localhost`: nobody uniquely owns that
+name, so nobody can prove control of it
+([Let's Encrypt: certificates for localhost](https://letsencrypt.org/docs/certificates-for-localhost/)).
+Let's Encrypt needs a public domain name that points to the server.
 
-The `certs/` directory must remain excluded from version control.
+So, locally, there are two options:
+
+- `mkcert`: a local CA installed in the developer's machine trust store; no warning, but
+  only on that machine.
+- The self-signed fallback: works everywhere with only Docker, with one browser warning.
+
+What can be shown on any machine: HTTPS with TLS 1.2/1.3, HTTP redirected to HTTPS, HSTS and
+the other security headers, and the certificate details in the browser.
+
+Production steps, with a real domain (not set up in this project):
+
+1. Point a public domain (for example `neo4flix.example.com`) to the server.
+2. Get a certificate for it from a public CA, for example Let's Encrypt with an ACME client
+   (certbot), which also renews it.
+3. Mount the certificate and key into nginx at the same fixed paths, serve on port `443`.
+4. Set `FRONTEND_ORIGIN` to `https://<domain>`.
 
 ### Production requirements
 
@@ -54,6 +77,7 @@ Responsibilities:
 - Forward `/api/` requests to the internal API Gateway.
 - Preserve the original API path so that the Gateway can apply its routing rules.
 - Add HTTP security headers.
+- Rate-limit `/api/auth/` (see section 7).
 - Keep backend services inaccessible directly from the public network.
 
 The frontend proxy forwards API requests to:
@@ -100,6 +124,21 @@ frame-ancestors 'none';
 form-action 'self'
 ```
 
+`script-src 'self'`: no inline scripts and no inline event handlers are allowed; the built
+app loads only its own script files.
+
+### Why `style-src` allows `'unsafe-inline'`
+
+Angular adds component styles to the page as `<style>` elements at runtime. A CSP allows
+them only with a nonce or `'unsafe-inline'`. A nonce must be a new random value for every
+response, written both in the CSP header and in `index.html` (`ngCspNonce`); nginx serves
+the app as static files and does not generate one. Angular's guide says: if you cannot
+generate nonces, allow inline styles with `'unsafe-inline'`
+([Angular: Content security policy](https://angular.dev/best-practices/security#content-security-policy)).
+
+The risk is limited to styles: scripts stay `'self'` only, so injected markup cannot run
+JavaScript.
+
 ### Production requirements
 
 - Review the Content Security Policy against the actual frontend requirements.
@@ -128,7 +167,7 @@ https://localhost:8443
 
 The current Gateway configuration allows:
 
-- Methods: `GET`, `POST`, `PUT`, `DELETE`
+- Methods: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`
 - Headers: `Authorization`, `Content-Type`
 - Preflight caching: 3600 seconds
 
@@ -200,12 +239,23 @@ The verification endpoint is public at the HTTP security layer because it uses t
 
 2FA is enabled only after the user proves possession of the authenticator by submitting a valid TOTP code.
 
+### Rate limit on `/api/auth/` (brute force)
+
+nginx limits every request under `/api/auth/` (login, register, 2FA verify, setup, enable)
+to **1 request per second per client IP, with a burst of 5** (`limit_req`). A normal login
+needs 2–3 requests and fits in the burst. Beyond the limit nginx answers `429 Too Many
+Requests` itself, as a ProblemDetail (`application/problem+json`), and the request never
+reaches the gateway.
+
+The limit is per IP address, not per account: it slows password and TOTP guessing from one
+client, but there is no account lockout.
+
 ### Production requirements
 
 - Protect TOTP secrets at rest using encryption with keys stored separately from the database.
 - Never expose TOTP secrets in application logs or API responses other than the initial setup response.
 - Protect the initial `otpauth://` URI as a sensitive credential.
-- Rate-limit login and TOTP verification attempts.
+- Review the per-IP rate limit behind a load balancer (the client IP must come from a trusted proxy header); consider a per-account limit or lockout.
 - Consider account recovery and secure 2FA reset procedures.
 - Provide recovery codes if required by the product.
 - Test enrollment, activation, login challenge, invalid codes, and recovery flows before production release.
@@ -261,7 +311,8 @@ The intended architecture exposes the frontend Nginx reverse proxy as the public
 
 Backend services communicate through internal Docker networks.
 
-Neo4j should not be publicly accessible.
+Only nginx publishes ports. Neo4j is published on `127.0.0.1` only (for the Neo4j Browser on
+the local machine); the gateway and the services have no published port.
 
 ### Production requirements
 
@@ -327,7 +378,8 @@ The local development environment is intended for development and security testi
 
 | Area | Local development | Production |
 |---|---|---|
-| TLS certificate | `mkcert` | Trusted CA-issued certificate |
+| TLS certificate | Self-signed fallback, or `mkcert` if present | Trusted CA-issued certificate |
+| Auth rate limit | nginx, 1 r/s per IP, burst 5 | Reviewed per-IP limit + per-account limit |
 | HTTPS endpoint | `https://localhost:8443` | Public HTTPS domain |
 | JWT secret | Local environment variable | Managed secret |
 | Frontend origin | `https://localhost:8443` | Exact production origin |
@@ -336,3 +388,13 @@ The local development environment is intended for development and security testi
 | Monitoring | Development logs | Centralized monitoring and alerting |
 
 **Important:** Production deployment must not proceed until the production requirements and deployment checklist above have been reviewed and satisfied.
+
+## 14. Sharing
+
+Sharing a movie is a link to its details page: the share button opens the device's share
+sheet, or copies the link. The person who opens it logs in (or registers) and is taken back
+to the movie. Nothing about the recipient is sent to or stored by the backend.
+
+user-service also has friends and shares endpoints (`/api/users/me/friends`,
+`/api/users/me/shares`, see [api.md](api.md)). They exist and require a valid token like every
+other endpoint, but the UI does not use them.
