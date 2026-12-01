@@ -23,7 +23,7 @@ public class RatingHistoryRepository {
 			WITH r, m, genres, avg(other.rating) AS averageRating, count(other) AS ratingCount
 			RETURN m.id AS id, m.title AS title, m.releaseYear AS releaseYear, genres,
 			       averageRating, ratingCount, r.rating AS score,
-			       coalesce(r.updatedAt, r.createdAt) AS updatedAt
+			       coalesce(r.updatedAt, r.createdAt) AS updatedAt, m.posterUrl AS posterUrl
 			ORDER BY updatedAt DESC
 			""";
 
@@ -44,7 +44,8 @@ public class RatingHistoryRepository {
 				record.get("releaseYear").isNull() ? null : record.get("releaseYear").asInt(),
 				record.get("genres").asList(Value::asString),
 				record.get("averageRating").isNull() ? null : record.get("averageRating").asDouble(),
-				record.get("ratingCount").asLong());
+				record.get("ratingCount").asLong(),
+				record.get("posterUrl").asString(null));
 		Value updatedAt = record.get("updatedAt");
 		return new MyRatingResponse(movie, record.get("score").asInt(),
 				updatedAt.isNull() ? null : updatedAt.asZonedDateTime());

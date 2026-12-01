@@ -39,7 +39,8 @@ class RecommendationControllerTest {
                                 4.8,
                                 120L,
                                 0.92,
-                                3L);
+                                3L,
+                                "https://image.tmdb.org/t/p/w342/interstellar.jpg");
 
                 return new RecommendationPageResponse(
                                 List.of(movie),
@@ -65,7 +66,9 @@ class RecommendationControllerTest {
                                 .andExpect(jsonPath("$.totalElements").value(1))
                                 .andExpect(jsonPath("$.content[0].id").value("movie-1"))
                                 .andExpect(jsonPath("$.content[0].title").value("Interstellar"))
-                                .andExpect(jsonPath("$.content[0].averageRating").value(4.8));
+                                .andExpect(jsonPath("$.content[0].averageRating").value(4.8))
+                                .andExpect(jsonPath("$.content[0].posterUrl")
+                                                .value("https://image.tmdb.org/t/p/w342/interstellar.jpg"));
 
                 verify(recommendationService).getRecommendations(
                                 "user-1", null, null, 0, 20);

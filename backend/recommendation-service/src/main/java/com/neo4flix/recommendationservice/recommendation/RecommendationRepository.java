@@ -166,7 +166,8 @@ public class RecommendationRepository {
                                        averageRating: averageRating,
                                        ratingCount: ratingCount,
                                        relevanceScore: relevanceScore,
-                                       similarUsersCount: toInteger(similarUsersCount)
+                                       similarUsersCount: toInteger(similarUsersCount),
+                                       posterUrl: movie.posterUrl
                                    } AS recommendation
 
                                    ORDER BY recommendation.relevanceScore DESC,
@@ -258,7 +259,8 @@ public class RecommendationRepository {
                        ratingCount,
                        coalesce(averageRating, 0.0)
                            + 0.1 * log(1.0 + ratingCount) AS relevanceScore,
-                       0 AS similarUsersCount
+                       0 AS similarUsersCount,
+                       movie.posterUrl AS posterUrl
 
                 ORDER BY relevanceScore DESC,
                          ratingCount DESC,
@@ -314,7 +316,8 @@ public class RecommendationRepository {
                         : value.get("averageRating").asDouble(),
                 value.get("ratingCount").asLong(),
                 value.get("relevanceScore").asDouble(),
-                value.get("similarUsersCount").asLong());
+                value.get("similarUsersCount").asLong(),
+                value.get("posterUrl").asString(null));
     }
 
     private RecommendationResponse mapRecommendation(

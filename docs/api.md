@@ -255,7 +255,8 @@ Example response:
       "releaseYear": 1999,
       "genres": ["Science Fiction"],
       "averageRating": 4.5,
-      "ratingCount": 2
+      "ratingCount": 2,
+      "posterUrl": "https://image.tmdb.org/t/p/w342/matrix.jpg"
     },
     "score": 4,
     "updatedAt": "2026-11-26T10:00:00Z"
@@ -340,7 +341,8 @@ Request:
 {
   "title": "The Matrix",
   "releaseYear": 1999,
-  "genres": ["Science Fiction", "Action"]
+  "genres": ["Science Fiction", "Action"],
+  "posterUrl": "https://image.tmdb.org/t/p/w342/matrix.jpg"
 }
 ```
 
@@ -348,6 +350,8 @@ Validation:
 - `title` is required and cannot exceed 200 characters.
 - `releaseYear` is required and must be between 1888 and 2100.
 - `genres` must not be empty and must not contain blank values.
+- `posterUrl` is optional, at most 500 characters, and must start with `https://`. Blank or
+  missing means no poster (stored as `null`). `http://`, `javascript:` and `data:` URLs get `400`.
 
 Genre names are trimmed; a name that does not exist yet creates a new `Genre`.
 
@@ -458,7 +462,8 @@ Response structure:
       "averageRating": 4.5,
       "ratingCount": 12,
       "relevanceScore": 8.42,
-      "similarUsersCount": 5
+      "similarUsersCount": 5,
+      "posterUrl": "https://image.tmdb.org/t/p/w342/example.jpg"
     }
   ],
   "page": 0,
@@ -563,7 +568,8 @@ The response is an array of movie summaries:
     "releaseYear": 2018,
     "genres": ["Horror", "Thriller"],
     "averageRating": 4.2,
-    "ratingCount": 10
+    "ratingCount": 10,
+    "posterUrl": null
   }
 ]
 ```
@@ -692,3 +698,6 @@ Example:
 - Date/time values use ISO-8601 representations.
 - Protected requests use the `Authorization: Bearer <token>` header.
 - The API Gateway is the intended entry point for frontend API requests.
+- Every movie object (search, details, watchlist, recommendations, rating history) has
+  `posterUrl`: an `https://` image URL, or `null` when the movie has no poster. The frontend
+  then draws a generated poster.

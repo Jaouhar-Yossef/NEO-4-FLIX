@@ -18,8 +18,9 @@ public final class UserDtos {
 		}
 	}
 
+	// posterUrl: read from the Movie node (written by movie-service); null = none.
 	public record MovieSummary(String id, String title, Integer releaseYear, List<String> genres,
-			Double averageRating, long ratingCount) {
+			Double averageRating, long ratingCount, String posterUrl) {
 	}
 
 	public record MyRatingResponse(MovieSummary movie, int score, ZonedDateTime updatedAt) {
