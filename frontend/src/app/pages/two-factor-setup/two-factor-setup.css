@@ -1,0 +1,14 @@
+.steps { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-4); }
+.steps li::marker { color: var(--color-muted); font-weight: 700; }
+
+.key-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.key {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-lg);
+  letter-spacing: 0.08em;
+  word-break: break-all;
+  background: var(--color-surface-2);
+  border-radius: var(--radius);
+  user-select: all; /* one tap selects the whole key if copying fails */
+}
+.copy-status { display: block; min-height: 1.5em; font-size: var(--fs-sm); }

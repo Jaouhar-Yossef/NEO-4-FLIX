@@ -6,10 +6,12 @@ import { TokenService } from '../../core/auth/token.service';
 import { problemMessage } from '../../core/problem-detail';
 import { UserApi } from '../../core/user/user.api';
 import { UserProfile } from '../../core/user/user.models';
+import { Icon } from '../../shared/icon/icon';
 
 @Component({
   selector: 'app-account',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icon],
+  styleUrl: './account.css',
   templateUrl: './account.html',
 })
 export class Account {

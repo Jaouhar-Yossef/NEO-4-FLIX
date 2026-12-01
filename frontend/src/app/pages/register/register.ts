@@ -6,10 +6,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from '../../core/auth/auth.api';
 import { PASSWORD_RULES, passwordPolicyValidator } from '../../core/auth/password-policy';
 import { problemMessage } from '../../core/problem-detail';
+import { Icon } from '../../shared/icon/icon';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icon],
   templateUrl: './register.html',
 })
 export class Register {
