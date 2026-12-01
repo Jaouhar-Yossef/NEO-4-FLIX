@@ -1,4 +1,9 @@
-<h1>Recommendations</h1>
+<header class="page-header">
+  <h1>Recommendations</h1>
+  @if (result()?.personalized) {
+    <p class="muted">Movies rated highly by users who rate like you.</p>
+  }
+</header>
 
 <form class="filters" [formGroup]="form" (ngSubmit)="apply()">
   <label>
@@ -12,18 +17,25 @@
   </label>
   <label>
     Release year
-    <input type="text" formControlName="year" placeholder="e.g. 2014" inputmode="numeric" maxlength="4" />
+    <input
+      type="text"
+      formControlName="year"
+      placeholder="e.g. 2014"
+      inputmode="numeric"
+      maxlength="4"
+      [attr.aria-describedby]="yearInvalid() ? 'year-error' : null"
+    />
   </label>
   <div class="actions">
-    <button type="submit">Apply</button>
+    <button type="submit" class="btn btn-primary">Apply</button>
     @if (filtered()) {
       <button type="button" class="link" (click)="clear()">Clear filters</button>
     }
   </div>
 </form>
 
-@if (form.controls.year.touched && form.controls.year.invalid) {
-  <p class="error" role="alert">Enter a 4-digit year, like 2014.</p>
+@if (yearInvalid()) {
+  <p id="year-error" class="error" role="alert">Enter a 4-digit year, like 2014.</p>
 }
 @if (form.controls.genre.touched && form.controls.genre.invalid) {
   <p class="error" role="alert">The genre must be at most 100 characters.</p>
@@ -33,45 +45,47 @@
 }
 
 @if (loading()) {
-  <p>Loading…</p>
+  <app-state kind="loading" />
 } @else if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
+  <app-state kind="error" [message]="error()!" />
 } @else if (result(); as r) {
   @if (!r.personalized && r.totalElements > 0) {
-    <p class="notice">You have not rated any movies yet, so these are popular movies. Rate a few to get recommendations that fit your taste.</p>
+    <!-- Info box, not muted text: this explains why the list is not personal yet. -->
+    <p class="notice">
+      You have not rated any movies yet, so these are popular movies. Rate a few to get
+      recommendations that fit your taste.
+    </p>
   }
 
   @if (r.totalElements === 0) {
     @if (filtered()) {
-      <p class="empty">No recommendations match these filters. <button type="button" class="link" (click)="clear()">Clear filters</button></p>
+      <app-state kind="empty" message="No recommendations match these filters.">
+        <button type="button" class="link" (click)="clear()">Clear filters</button>
+      </app-state>
     } @else {
-      <p class="empty">No recommendations yet: rate a few more movies. <a routerLink="/">Browse movies</a></p>
+      <app-state kind="empty" message="No recommendations yet: rate a few more movies.">
+        <a routerLink="/">Browse movies</a>
+      </app-state>
     }
   } @else if (r.content.length === 0) {
-    <p class="empty">This page is empty. <a routerLink="/recommendations" [queryParams]="{ page: null }" queryParamsHandling="merge">Go to the first page</a></p>
+    <app-state kind="empty" message="This page is empty.">
+      <a routerLink="/recommendations" [queryParams]="{ page: null }" queryParamsHandling="merge">Go to the first page</a>
+    </app-state>
   } @else {
     <ul class="grid">
       @for (m of r.content; track m.id) {
         <li>
           <app-movie-card [movie]="m">
+            @if (r.personalized && m.similarUsersCount > 0) {
+              <!-- The reason for the pick, from the API (docs/api.md §7). -->
+              <span class="why">Liked by {{ m.similarUsersCount }} {{ m.similarUsersCount === 1 ? 'user' : 'users' }} like you</span>
+            }
             <app-share-button [movieId]="m.id" [title]="m.title" />
           </app-movie-card>
         </li>
       }
     </ul>
 
-    <nav class="pager" aria-label="Pages">
-      @if (page() > 1) {
-        <a routerLink="/recommendations" [queryParams]="{ page: page() - 1 }" queryParamsHandling="merge">‹ Previous</a>
-      } @else {
-        <span class="disabled">‹ Previous</span>
-      }
-      <span>Page {{ page() }} of {{ totalPages(r) }}</span>
-      @if (page() < totalPages(r)) {
-        <a routerLink="/recommendations" [queryParams]="{ page: page() + 1 }" queryParamsHandling="merge">Next ›</a>
-      } @else {
-        <span class="disabled">Next ›</span>
-      }
-    </nav>
+    <app-pager [page]="page()" [totalPages]="totalPages(r)" path="/recommendations" />
   }
 }

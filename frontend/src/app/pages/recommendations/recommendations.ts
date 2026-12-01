@@ -9,7 +9,9 @@ import { problemMessage } from '../../core/problem-detail';
 import { RecommendationApi } from '../../core/recommendation/recommendation.api';
 import { RecommendationPage } from '../../core/recommendation/recommendation.models';
 import { MovieCard } from '../../shared/movie-card/movie-card';
+import { Pager } from '../../shared/pager/pager';
 import { ShareButton } from '../../shared/share-button/share-button';
+import { State } from '../../shared/state/state';
 
 const PAGE_SIZE = 20;
 // Same cap as the home page: keeps page * size far from an int overflow in the backend.
@@ -40,7 +42,7 @@ function readFilters(params: ParamMap): Filters {
 }
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, MovieCard, ShareButton],
+  imports: [ReactiveFormsModule, RouterLink, MovieCard, ShareButton, Pager, State],
   selector: 'app-recommendations',
   styleUrl: './recommendations.css',
   templateUrl: './recommendations.html',
@@ -148,6 +150,12 @@ export class Recommendations {
 
   protected clear(): void {
     this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+  }
+
+  /** Year error shown under the form and linked to the input with aria-describedby. */
+  protected yearInvalid(): boolean {
+    const year = this.form.controls.year;
+    return year.touched && year.invalid;
   }
 
   protected totalPages(result: RecommendationPage): number {

@@ -246,7 +246,7 @@ describe('Recommendations', () => {
     await open('/recommendations', EMPTY);
 
     expect(el().textContent).toContain('No recommendations yet: rate a few more movies.');
-    expect(el().querySelector('.empty a')?.getAttribute('href')).toBe('/');
+    expect(el().querySelector('app-state .actions a')?.getAttribute('href')).toBe('/');
     expect(el().querySelector('.pager')).toBeNull();
   });
 
@@ -261,6 +261,25 @@ describe('Recommendations', () => {
     await open('/recommendations', recommendationPage({ personalized: false }));
 
     expect(el().querySelector('.notice')?.textContent).toContain('popular movies');
+    // Popular movies are not picked by similar users: no "Liked by" reason, no subtitle.
+    expect(el().querySelector('.why')).toBeNull();
+    expect(el().textContent).not.toContain('users who rate like you');
+  });
+
+  it('shows why each movie is recommended (similar users) on a personalized list', async () => {
+    await open(
+      '/recommendations',
+      recommendationPage({
+        content: [
+          { ...recommendationPage().content[0], similarUsersCount: 8 },
+          { ...recommendationPage().content[1], similarUsersCount: 1 },
+        ],
+      }),
+    );
+
+    const reasons = [...el().querySelectorAll('.card-actions .why')].map((s) => s.textContent?.trim());
+    expect(reasons).toEqual(['Liked by 8 users like you', 'Liked by 1 user like you']);
+    expect(el().textContent).toContain('Movies rated highly by users who rate like you.');
   });
 
   it('shows the ProblemDetail message on error', async () => {
