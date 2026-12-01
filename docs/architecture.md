@@ -79,6 +79,30 @@ CORS: the gateway allows one origin, `FRONTEND_ORIGIN` (default `https://localho
 All services share one Neo4j database. Each kind of data has one service that writes it;
 the others only read it.
 
+```mermaid
+flowchart LR
+  user(["User"])
+  share(["Share"])
+  movie(["Movie"])
+  genre(["Genre"])
+  user -- "RATED<br/>rating, createdAt, updatedAt" --> movie
+  user -- WATCHLIST --> movie
+  movie -- HAS_GENRE --> genre
+  user -- FRIEND --> user
+  user -- SENT --> share
+  share -- RECEIVED_BY --> user
+  share -- SHARES_MOVIE --> movie
+  classDef userSvc fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef movieSvc fill:#dcfce7,stroke:#15803d,color:#111
+  class user,share userSvc
+  class movie,genre movieSvc
+  linkStyle 0 stroke:#c2410c,stroke-width:3px
+```
+
+Blue nodes: written by user-service (with `FRIEND`, `SENT`, `RECEIVED_BY`, `SHARES_MOVIE`).
+Green nodes: written by movie-service (with `HAS_GENRE`, `WATCHLIST`). Orange `RATED`:
+written by rating-service.
+
 | Data in the graph | Written by | How |
 |---|---|---|
 | `User` | user-service | Spring Data Neo4j repository (`UserRepository`) |
@@ -120,6 +144,34 @@ relationships, and deleting a movie (movie-service) also removes the relationshi
 6. The Angular app keeps the token in `sessionStorage` and sends it in the `Authorization`
    header (no cookies).
 
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant N as nginx
+  participant G as api-gateway
+  participant U as user-service
+  participant S as movie-service (any service)
+  B->>N: POST /api/auth/login {email, password}
+  Note over N: TLS, /api/auth/ limited to 1 r/s per IP (burst 5), else 429
+  N->>G: POST /api/auth/login
+  Note over G: public path: no token needed
+  G->>U: POST /auth/login
+  alt 2FA off
+    U-->>B: {token}
+  else 2FA on
+    U-->>B: {twoFactorRequired, tempToken} (5 min)
+    B->>N: POST /api/auth/2fa/verify {tempToken, code}
+    N->>G: POST /api/auth/2fa/verify
+    G->>U: POST /auth/2fa/verify
+    U-->>B: {token}
+  end
+  B->>N: GET /api/movies, Authorization: Bearer token
+  N->>G: GET /api/movies
+  Note over G: check signature, expiry, type = access (else 401)<br/>remove client X-User-*, ADMIN rule (else 403)
+  G->>S: GET /movies + X-User-Id, X-User-Email, X-User-Role
+  S-->>B: 200 JSON
+```
+
 Why the JWT is checked only at the gateway: [ADR 0001](adr/0001-jwt-at-gateway.md).
 Security details: [SECURITY.md](SECURITY.md).
 
@@ -150,9 +202,25 @@ is where the answer is). movie-service only serves movie data.
 
 It uses Neo4j Graph Data Science **Node Similarity** on the `(:User)-[:RATED]->(:Movie)`
 graph: users who rated the same movies are similar, and movies that similar users rated
-highly, and that you have not rated, are recommended. A user with no ratings yet gets
-popular movies instead. Details, Cypher and tuning:
+highly, and that you have not rated, are recommended. When there are no personal results
+(no ratings yet, or no similar users), it returns popular movies the user has not rated yet.
+Details, Cypher and tuning:
 [docs/recommendations/gds-node-similarity.md](recommendations/gds-node-similarity.md).
+
+```mermaid
+flowchart TD
+  req["GET /api/recommendations<br/>(optional genre, year, page)"] --> rated{"Has the user<br/>rated movies?"}
+  rated -- no --> popular["Popular movies the user has not rated<br/>personalized: false"]
+  rated -- yes --> project["gds.graph.project<br/>User and Movie nodes, RATED relationships"]
+  project --> sim["gds.nodeSimilarity.stream<br/>keep the pairs with this user"]
+  sim --> adjust["Adjust each similarity by how differently<br/>the two users rated shared movies"]
+  adjust --> cand["Movies those users rated 4 or 5<br/>that this user has not rated<br/>(genre and year filters)"]
+  cand --> score["relevanceScore = sum of<br/>adjusted similarity x rating<br/>order and page"]
+  score --> any{"Any results?"}
+  any -- yes --> personal["Personalized list<br/>personalized: true"]
+  any -- no --> popular
+  score -.->|"always, in finally"| drop["gds.graph.drop"]
+```
 
 ## 7. Show the graph in Neo4j Browser
 
