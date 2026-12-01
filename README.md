@@ -103,7 +103,16 @@ and a symbol.
 ## Admin account
 
 Everyone who registers gets the role `USER`. Creating, editing and deleting movies needs
-`ADMIN`. To make your account an admin:
+`ADMIN`.
+
+**From `.env` (recommended):** set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before
+`docker compose up`. user-service creates that account with role `ADMIN` at startup (or
+promotes an existing account with that email). The repo ships no admin password: both are
+empty in `.env.example`, which means no admin. The password must follow the password rules
+(8+ characters, upper, lower, digit, symbol); a weak one stops user-service with a clear log
+line. It is only used to create the account: changing it later in `.env` does not reset it.
+
+**By hand, for an account you registered:**
 
 1. Register in the app (or `POST /api/auth/register`).
 2. In Neo4j Browser (http://127.0.0.1:7474), run (email in lower case):
