@@ -62,7 +62,8 @@ public interface MovieRepository extends Neo4jRepository<Movie, String> {
                    m.releaseYear AS releaseYear,
                    genre AS genre,
                    averageRating AS averageRating,
-                   ratingCount AS ratingCount
+                   ratingCount AS ratingCount,
+                   m.posterUrl AS posterUrl
             """)
     List<MovieSearchRecord> searchMovies(
             @Param("title") String title,
@@ -122,7 +123,8 @@ public interface MovieRepository extends Neo4jRepository<Movie, String> {
                    averageRating AS averageRating,
                    ratingCount AS ratingCount,
                    myRating AS myRating,
-                   inWatchlist AS inWatchlist
+                   inWatchlist AS inWatchlist,
+                   m.posterUrl AS posterUrl
 
             ORDER BY genre ASC
             """)
@@ -146,7 +148,8 @@ public interface MovieRepository extends Neo4jRepository<Movie, String> {
                    m.releaseYear AS releaseYear,
                    g.name AS genre,
                    averageRating AS averageRating,
-                   ratingCount AS ratingCount
+                   ratingCount AS ratingCount,
+                   m.posterUrl AS posterUrl
 
             ORDER BY m.title ASC, genre ASC
             """)

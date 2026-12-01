@@ -24,4 +24,6 @@ public class MovieSummary {
     private Double averageRating;
 
     private Long ratingCount;
+
+    private String posterUrl;
 }

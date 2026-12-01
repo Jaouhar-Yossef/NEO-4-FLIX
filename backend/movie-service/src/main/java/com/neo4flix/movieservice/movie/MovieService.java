@@ -60,6 +60,7 @@ public class MovieService {
                 movie.setTitle(request.getTitle().trim());
                 movie.setReleaseYear(request.getReleaseYear());
                 movie.setGenres(genres);
+                movie.setPosterUrl(normalizePosterUrl(request.getPosterUrl()));
 
                 return movieRepository.save(movie);
         }
@@ -87,6 +88,7 @@ public class MovieService {
                 movie.setTitle(request.getTitle().trim());
                 movie.setReleaseYear(request.getReleaseYear());
                 movie.setGenres(genres);
+                movie.setPosterUrl(normalizePosterUrl(request.getPosterUrl()));
 
                 return movieRepository.save(movie);
         }
@@ -173,7 +175,8 @@ public class MovieService {
                                                         record.releaseYear(),
                                                         new ArrayList<>(),
                                                         record.averageRating(),
-                                                        record.ratingCount()));
+                                                        record.ratingCount(),
+                                                        record.posterUrl()));
 
                         if (record.genre() != null
                                         && !movie.getGenres().contains(record.genre())) {
@@ -225,6 +228,7 @@ public class MovieService {
                 response.setRatingCount(first.ratingCount());
                 response.setMyRating(first.myRating());
                 response.setInWatchlist(Boolean.TRUE.equals(first.inWatchlist()));
+                response.setPosterUrl(first.posterUrl());
 
                 List<String> genres = records.stream()
                                 .map(MovieDetailsRecord::genre)
@@ -255,7 +259,8 @@ public class MovieService {
                                                         record.releaseYear(),
                                                         new ArrayList<>(),
                                                         record.averageRating(),
-                                                        record.ratingCount()));
+                                                        record.ratingCount(),
+                                                        record.posterUrl()));
 
                         if (record.genre() != null
                                         && !movie.getGenres().contains(record.genre())) {
@@ -282,6 +287,11 @@ public class MovieService {
                 ensureMovieExists(movieId);
 
                 movieRepository.removeFromWatchlist(userId, movieId);
+        }
+
+        // Blank means "no poster": stored as null, so the UI falls back to its generated poster.
+        private String normalizePosterUrl(String posterUrl) {
+                return posterUrl == null || posterUrl.isBlank() ? null : posterUrl.trim();
         }
 
         private void validateUserId(String userId) {

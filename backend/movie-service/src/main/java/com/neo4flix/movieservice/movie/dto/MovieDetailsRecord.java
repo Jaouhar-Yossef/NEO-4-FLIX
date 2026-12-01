@@ -8,6 +8,7 @@ public record MovieDetailsRecord(
         Double averageRating,
         Long ratingCount,
         Integer myRating,
-        Boolean inWatchlist
+        Boolean inWatchlist,
+        String posterUrl
 ) {
 }

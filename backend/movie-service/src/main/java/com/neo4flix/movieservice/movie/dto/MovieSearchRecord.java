@@ -6,6 +6,7 @@ public record MovieSearchRecord(
         Integer releaseYear,
         String genre,
         Double averageRating,
-        Long ratingCount
+        Long ratingCount,
+        String posterUrl
 ) {
 }

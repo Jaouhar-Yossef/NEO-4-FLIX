@@ -30,4 +30,7 @@ public class Movie {
 
     @Relationship(type = "HAS_GENRE", direction = Relationship.Direction.OUTGOING)
     private Set<Genre> genres = new HashSet<>();
+
+    // Poster image (https URL, e.g. TMDB). Optional: without it the UI draws a generated poster.
+    private String posterUrl;
 }

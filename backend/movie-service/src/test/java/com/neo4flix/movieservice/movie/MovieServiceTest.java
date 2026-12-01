@@ -24,6 +24,8 @@ import com.neo4flix.movieservice.common.exception.UserNotFoundException;
 
 class MovieServiceTest {
 
+        private static final String POSTER = "https://image.tmdb.org/t/p/w342/poster.jpg";
+
         private MovieRepository movieRepository;
         private GenreRepository genreRepository;
         private MovieService movieService;
@@ -63,6 +65,23 @@ class MovieServiceTest {
                 verify(genreRepository).findByName("Action");
                 verify(genreRepository, never()).save(any(Genre.class));
                 verify(movieRepository).save(any(Movie.class));
+        }
+
+        @Test
+        void createMovieShouldStoreTrimmedPosterUrlAndBlankAsNull() {
+                Genre action = new Genre("genre-1", "Action");
+                when(genreRepository.findByName("Action")).thenReturn(Optional.of(action));
+                when(movieRepository.save(any(Movie.class)))
+                                .thenAnswer(invocation -> invocation.getArgument(0));
+
+                MovieRequest withPoster = validRequest("The Matrix", 1999, "Action");
+                withPoster.setPosterUrl("  " + POSTER + " ");
+                assertEquals(POSTER, movieService.createMovie(withPoster).getPosterUrl());
+
+                // Blank = no poster: null, so the UI shows its generated poster.
+                MovieRequest blank = validRequest("The Matrix", 1999, "Action");
+                blank.setPosterUrl("   ");
+                assertNull(movieService.createMovie(blank).getPosterUrl());
         }
 
         @Test
@@ -129,11 +148,11 @@ class MovieServiceTest {
         void searchMoviesShouldGroupGenresForSameMovie() {
                 List<MovieSearchRecord> records = List.of(
                                 new MovieSearchRecord("movie-001", "The Matrix", 1999,
-                                                "Action", 4.8, 100L),
+                                                "Action", 4.8, 100L, null),
                                 new MovieSearchRecord("movie-001", "The Matrix", 1999,
-                                                "Sci-Fi", 4.8, 100L),
+                                                "Sci-Fi", 4.8, 100L, null),
                                 new MovieSearchRecord("movie-002", "Inception", 2010,
-                                                "Sci-Fi", 4.6, 80L));
+                                                "Sci-Fi", 4.6, 80L, null));
 
                 when(movieRepository.searchMovies(
                                 "Matrix", "Action", 1999, "title", "ASC", 0, 10))
@@ -296,13 +315,13 @@ class MovieServiceTest {
                 List<MovieDetailsRecord> records = List.of(
                                 new MovieDetailsRecord(
                                                 "movie-001", "The Matrix", 1999,
-                                                "Action", 4.8, 100L, 5, true),
+                                                "Action", 4.8, 100L, 5, true, POSTER),
                                 new MovieDetailsRecord(
                                                 "movie-001", "The Matrix", 1999,
-                                                "Sci-Fi", 4.8, 100L, 5, true),
+                                                "Sci-Fi", 4.8, 100L, 5, true, POSTER),
                                 new MovieDetailsRecord(
                                                 "movie-001", "The Matrix", 1999,
-                                                "Action", 4.8, 100L, 5, true));
+                                                "Action", 4.8, 100L, 5, true, POSTER));
 
                 when(movieRepository.findMovieDetails("movie-001", "user-001"))
                                 .thenReturn(records);
@@ -316,6 +335,7 @@ class MovieServiceTest {
                 assertEquals(100L, result.getRatingCount());
                 assertEquals(5, result.getMyRating());
                 assertTrue(result.isInWatchlist());
+                assertEquals(POSTER, result.getPosterUrl());
                 assertEquals(2, result.getGenres().size());
                 assertTrue(result.getGenres().containsAll(
                                 List.of("Action", "Sci-Fi")));
@@ -340,13 +360,13 @@ class MovieServiceTest {
                 when(movieRepository.findWatchlistMovies("user-001")).thenReturn(List.of(
                                 new MovieSearchRecord(
                                                 "movie-001", "The Matrix", 1999,
-                                                "Action", 4.8, 100L),
+                                                "Action", 4.8, 100L, null),
                                 new MovieSearchRecord(
                                                 "movie-001", "The Matrix", 1999,
-                                                "Sci-Fi", 4.8, 100L),
+                                                "Sci-Fi", 4.8, 100L, null),
                                 new MovieSearchRecord(
                                                 "movie-002", "Inception", 2010,
-                                                "Sci-Fi", 4.6, 80L)));
+                                                "Sci-Fi", 4.6, 80L, null)));
 
                 var result = movieService.getWatchlist("user-001");
 
