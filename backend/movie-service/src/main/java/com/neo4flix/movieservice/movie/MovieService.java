@@ -31,6 +31,8 @@ public class MovieService {
         private final MovieRepository movieRepository;
         private final GenreRepository genreRepository;
 
+        private static final int MAX_PAGE = 100_000;
+
         @Transactional(readOnly = true)
         public List<String> getAllGenres() {
                 return genreRepository.findAllGenreNames();
@@ -102,6 +104,11 @@ public class MovieService {
                 if (page < 0) {
                         throw new IllegalArgumentException(
                                         "Page must be greater than or equal to 0");
+                }
+
+                if (page > MAX_PAGE) {
+                        throw new IllegalArgumentException(
+                                        "Page must not exceed " + MAX_PAGE);
                 }
 
                 if (size < 1 || size > 100) {
