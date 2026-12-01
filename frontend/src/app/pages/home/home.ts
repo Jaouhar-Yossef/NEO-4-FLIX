@@ -8,7 +8,9 @@ import { MovieApi } from '../../core/movie/movie.api';
 import { MoviePage } from '../../core/movie/movie.models';
 import { problemMessage } from '../../core/problem-detail';
 import { MovieCard } from '../../shared/movie-card/movie-card';
+import { Pager } from '../../shared/pager/pager';
 import { ShareButton } from '../../shared/share-button/share-button';
+import { State } from '../../shared/state/state';
 
 const PAGE_SIZE = 20;
 // The backend returns 500 on huge page numbers (skip = page * size overflows).
@@ -39,7 +41,7 @@ function readFilters(params: ParamMap): Filters {
 }
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, MovieCard, ShareButton],
+  imports: [ReactiveFormsModule, RouterLink, MovieCard, ShareButton, Pager, State],
   selector: 'app-home',
   styleUrl: './home.css',
   templateUrl: './home.html',
@@ -163,6 +165,12 @@ export class Home {
 
   protected clear(): void {
     this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+  }
+
+  /** Year error shown under the form and linked to the input with aria-describedby. */
+  protected yearInvalid(): boolean {
+    const year = this.form.controls.year;
+    return year.touched && year.invalid;
   }
 
   protected totalPages(result: MoviePage): number {

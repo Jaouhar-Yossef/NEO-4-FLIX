@@ -158,6 +158,17 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--color-accent);
   gap: var(--space-4);
 }
 
+/* Page title + a short line next to it (count, subtitle). */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.page-header h1, .page-header p { margin: 0; }
+
 /* Filter form above a grid (home, recommendations). A class, not a component: the two forms
    have different fields and validators. */
 .filters {
