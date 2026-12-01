@@ -1,18 +1,29 @@
-.ratings { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
-.ratings li { padding: 0.75rem 1rem; background: var(--color-surface); border-radius: var(--radius); }
-.title { font-weight: 600; text-decoration: none; }
-.title:hover { text-decoration: underline; }
-.muted { color: var(--color-muted); }
-.stars { color: var(--color-star); letter-spacing: 0.1em; }
-.error { color: var(--color-danger); }
-.ratings .error { margin-left: 0.75rem; }
-.remove {
-  margin-top: 0.5rem;
-  padding: 0.3rem 0.9rem;
-  color: var(--color-text);
-  background: none;
-  border: 1px solid var(--color-muted);
-  border-radius: var(--radius);
-  cursor: pointer;
+/* A list, not a grid: here the user's own score and the date matter more than the poster. */
+.ratings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.ratings li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
 }
-.remove:disabled { cursor: wait; opacity: 0.6; }
+.thumb { grid-row: span 2; align-self: start; border-radius: var(--radius); padding: var(--space-1); }
+
+.info { min-width: 0; }
+.info p { margin: 0; }
+.heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.title { font-weight: 600; color: var(--color-text); text-decoration: none; }
+.title:hover { text-decoration: underline; }
+.score { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1) !important; }
+
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.remove { min-height: var(--tap); color: var(--color-muted); }
+.remove:hover:not(:disabled), .remove:focus-visible { color: var(--color-danger); }
+
+/* From 640px: actions on the right of the row. */
+@media (min-width: 640px) {
+  .ratings li { grid-template-columns: 56px 1fr auto; }
+  .thumb { grid-row: auto; }
+}

@@ -24,8 +24,10 @@ import { Component, computed, input } from '@angular/core';
       padding: var(--space-3);
       background: linear-gradient(160deg, hsl(var(--hue) 55% 32%), hsl(calc(var(--hue) + 40) 60% 10%));
       color: #fff;
+      container-type: inline-size;
     }
-    .initials { font-size: clamp(2rem, 1.5rem + 3vw, 3rem); font-weight: 800; letter-spacing: 0.05em; opacity: 0.9; }
+    /* Sized by the poster's own width (cqi): fits a 56px thumbnail and a 220px details poster. */
+    .initials { font-size: max(1rem, 28cqi); font-weight: 800; letter-spacing: 0.05em; opacity: 0.9; }
     .genre { align-self: flex-start; padding: 0 var(--space-2); font-size: var(--fs-sm); background: rgb(0 0 0 / 0.45); border-radius: var(--radius); }
   `,
 })
