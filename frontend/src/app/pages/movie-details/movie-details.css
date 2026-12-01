@@ -1,4 +1,4 @@
-.back { color: var(--color-accent); text-decoration: none; }
+.back { color: var(--color-accent-text); text-decoration: none; }
 
 .details {
   max-width: var(--content-width);
@@ -12,9 +12,9 @@ h1 { margin: 0 0 0.25rem; }
 h2 { margin: 1.5rem 0 0.5rem; font-size: 1.1rem; }
 
 .muted { color: var(--color-muted); }
-.star { color: var(--color-accent); }
+.star { color: var(--color-star); }
 .average { font-size: 1.1rem; }
-.error { color: #b00020; }
+.error { color: var(--color-danger); }
 
 .stars { display: flex; gap: 0.25rem; }
 .stars button {
@@ -26,8 +26,8 @@ h2 { margin: 1.5rem 0 0.5rem; font-size: 1.1rem; }
   border: none;
   cursor: pointer;
 }
-.stars button.on { color: var(--color-accent); }
-.stars button:focus-visible { outline: 2px solid var(--color-accent); border-radius: var(--radius); }
+.stars button.on { color: var(--color-star); }
+.stars button:focus-visible { outline: 2px solid var(--color-focus); border-radius: var(--radius); }
 .stars button:disabled { cursor: wait; opacity: 0.6; }
 .status { margin: 0.25rem 0 0; }
 .remove-rating {
@@ -48,20 +48,20 @@ h2 { margin: 1.5rem 0 0.5rem; font-size: 1.1rem; }
   justify-content: center;
   gap: 0.4rem;
   padding: 0.4rem 1rem;
-  color: #fff;
+  color: var(--color-on-accent);
   background: var(--color-accent);
   border: 1px solid var(--color-accent);
   border-radius: var(--radius);
   cursor: pointer;
 }
 /* In the watchlist: outlined, so "add" and "remove" don't look the same. */
-.watchlist button.on { color: var(--color-accent); background: none; }
+.watchlist button.on { color: var(--color-accent-text); background: none; }
 .watchlist button:disabled { cursor: wait; opacity: 0.6; }
 
 .share { margin-top: 0.75rem; }
 
 .admin { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
-.admin .edit { color: var(--color-accent); }
+.admin .edit { color: var(--color-accent-text); }
 .admin button {
   padding: 0.4rem 1rem;
   color: var(--color-text);
@@ -70,7 +70,7 @@ h2 { margin: 1.5rem 0 0.5rem; font-size: 1.1rem; }
   border-radius: var(--radius);
   cursor: pointer;
 }
-.admin button.danger { color: var(--color-accent); border-color: var(--color-accent); }
+.admin button.danger { color: var(--color-danger); border-color: var(--color-danger); }
 .admin button:disabled { cursor: wait; opacity: 0.6; }
 
 /* Mobile: less padding, bigger stars for touch */

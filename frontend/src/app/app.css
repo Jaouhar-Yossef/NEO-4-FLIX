@@ -11,7 +11,7 @@
 .brand {
   font-weight: 700;
   font-size: 1.25rem;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: none;
 }
 

@@ -3,8 +3,8 @@
 .title { font-weight: 600; text-decoration: none; }
 .title:hover { text-decoration: underline; }
 .muted { color: var(--color-muted); }
-.stars { color: var(--color-accent); letter-spacing: 0.1em; }
-.error { color: #b00020; }
+.stars { color: var(--color-star); letter-spacing: 0.1em; }
+.error { color: var(--color-danger); }
 .ratings .error { margin-left: 0.75rem; }
 .remove {
   margin-top: 0.5rem;

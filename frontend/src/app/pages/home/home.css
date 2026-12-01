@@ -17,7 +17,7 @@
 .actions button[type='submit'] {
   padding: 0.4rem 1rem;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-on-accent);
   border: none;
   border-radius: var(--radius);
   cursor: pointer;
@@ -26,7 +26,7 @@
   padding: 0;
   background: none;
   border: none;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   cursor: pointer;
 }
 
@@ -39,7 +39,7 @@
 }
 
 .muted { color: var(--color-muted); }
-.error { color: #b00020; }
+.error { color: var(--color-danger); }
 
 .pager {
   display: flex;
@@ -48,7 +48,7 @@
   gap: 1.5rem;
   margin-top: 1.5rem;
 }
-.pager a { color: var(--color-accent); text-decoration: none; }
+.pager a { color: var(--color-accent-text); text-decoration: none; }
 .pager .disabled { color: var(--color-muted); }
 
 /* Mobile: filters stacked full width, two narrower columns, tighter pager */

@@ -13,13 +13,13 @@
   padding: 0;
   background: none;
   border: none;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   cursor: pointer;
 }
 .link:disabled { color: var(--color-muted); cursor: wait; }
 
-.empty a { color: var(--color-accent); }
-.error { color: #b00020; }
+.empty a { color: var(--color-accent-text); }
+.error { color: var(--color-danger); }
 
 /* Mobile: two narrower columns, like the home page */
 @media (max-width: 640px) {

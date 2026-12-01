@@ -17,7 +17,7 @@
   padding: 0.75rem 1rem;
   text-decoration: none;
 }
-.card:focus-visible { outline: 2px solid var(--color-accent); border-radius: var(--radius); }
+.card:focus-visible { outline: 2px solid var(--color-focus); border-radius: var(--radius); }
 
 .card-actions {
   display: flex;
@@ -30,7 +30,7 @@
 
 .title { font-weight: 600; }
 .muted { color: var(--color-muted); }
-.star { color: var(--color-accent); }
+.star { color: var(--color-star); }
 
 /* Mobile: tighter padding, like the grid around it */
 @media (max-width: 640px) {
